@@ -1,0 +1,126 @@
+---
+import Icon from './Icon.astro';
+import { site } from '../data/site';
+
+const socials = [
+  { href: site.github, icon: 'github' as const, label: `github.com/${site.githubUser}`, external: true },
+  { href: site.linkedin, icon: 'linkedin' as const, label: site.linkedinLabel, external: true },
+  { href: `mailto:${site.email}`, icon: 'mail' as const, label: site.email, external: false },
+];
+---
+<section id="contacto" class="section void">
+  <div class="contact-layout">
+    <div class="contact-left reveal-l">
+      <div>
+        <div class="sec-label">INICIAR CONTACTO</div>
+        <h2 class="contact-big-title"><span>HAGAMOS</span><span class="stroke">ALGO</span><span>ÉPICO.</span></h2>
+      </div>
+      <p class="contact-tagline">DISPONIBLE PARA PROYECTOS<br />FREELANCE · TIEMPO COMPLETO<br />RESPONDO EN &lt; 24H</p>
+      <ul class="contact-socials">
+        {socials.map((s) => (
+          <li>
+            <a href={s.href} class="cs-link" target={s.external ? '_blank' : undefined} rel={s.external ? 'noopener' : undefined}>
+              <Icon name={s.icon} size={20} /><span>{s.label}</span><span class="cs-arrow" aria-hidden="true">→</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="contact-form-terminal reveal-r">
+      <div class="cft-bar" aria-hidden="true"><div class="cft-dot"></div><div class="cft-dot"></div><div class="cft-dot"></div><span class="cft-title">alejandro@portfolio — ~/contact — send_message.sh</span></div>
+      <form class="cft-body" id="contactForm" action={site.formEndpoint.replace('/ajax', '')} method="POST" novalidate>
+        <div class="cft-grid">
+          <div class="cft-row"><label class="cft-label" for="cf-name">NOMBRE</label><input class="cft-input" id="cf-name" name="name" placeholder="Tu nombre completo" type="text" autocomplete="name" required /></div>
+          <div class="cft-row"><label class="cft-label" for="cf-email">EMAIL</label><input class="cft-input" id="cf-email" name="email" placeholder="tu@email.com" type="email" autocomplete="email" required /></div>
+        </div>
+        <div class="cft-row"><label class="cft-label" for="cf-msg">MENSAJE</label><textarea class="cft-textarea" id="cf-msg" name="message" rows="6" placeholder="Cuéntame sobre tu proyecto..." required></textarea></div>
+        <!-- Anti-spam (campo trampa invisible) -->
+        <input type="text" name="_honey" class="sr-only" tabindex="-1" autocomplete="off" aria-hidden="true" />
+        <input type="hidden" name="_subject" value="Nuevo mensaje desde tu portafolio" />
+        <input type="hidden" name="_captcha" value="false" />
+        <input type="hidden" name="_template" value="table" />
+        <button class="cft-submit" type="submit"><span class="cft-submit-text"><span>▶</span> <span data-submit-label>ENVIAR_MENSAJE.SH</span></span></button>
+        <p class="cft-error" id="cftError" role="alert" hidden>✕ No se pudo enviar. Intenta de nuevo o escríbeme a <a href={`mailto:${site.email}`}>{site.email}</a>.</p>
+      </form>
+      <div class="cft-success" id="cftSuccess" role="status" hidden><span class="big">TRANSMISIÓN ENVIADA</span><span class="ok">✓ MENSAJE RECIBIDO</span><br />Te respondo en menos de 24h. 🚀</div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { site } from '../data/site';
+
+  const form = document.getElementById('contactForm') as HTMLFormElement;
+  const error = document.getElementById('cftError')!;
+  const success = document.getElementById('cftSuccess')!;
+  const label = form.querySelector('[data-submit-label]')!;
+
+  const shake = () => { form.style.animation = 'shake .4s ease'; setTimeout(() => (form.style.animation = ''), 400); };
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    error.hidden = true;
+    if (!form.checkValidity()) { shake(); form.reportValidity(); return; }
+    const data = Object.fromEntries(new FormData(form));
+    if (data._honey) return; // bot
+    label.textContent = 'ENVIANDO...';
+    form.setAttribute('aria-busy', 'true');
+    try {
+      const res = await fetch(site.formEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) throw new Error(String(res.status));
+      form.hidden = true;
+      success.hidden = false;
+    } catch (err) {
+      console.error(err);
+      error.hidden = false;
+      shake();
+    } finally {
+      label.textContent = 'ENVIAR_MENSAJE.SH';
+      form.removeAttribute('aria-busy');
+    }
+  });
+</script>
+
+<style is:global>
+  .contact-layout { display: grid; grid-template-columns: 1fr 1.1fr; gap: 5rem; align-items: start; width: 100%; max-width: 1100px; margin: 0 auto; position: relative; z-index: 2; }
+  .contact-left { display: flex; flex-direction: column; gap: 2rem; }
+  .contact-big-title { font-family: var(--font-display); font-weight: 400; font-size: clamp(3rem, 6vw, 6rem); line-height: .9; letter-spacing: -.01em; display: flex; flex-direction: column; }
+  .contact-big-title .stroke { -webkit-text-stroke: 1px rgba(255,32,64,.3); color: transparent; }
+  .contact-tagline { font-family: var(--font-terminal); font-size: .72rem; color: var(--gray); letter-spacing: .18em; line-height: 1.8; text-transform: uppercase; border-left: 2px solid var(--amber); padding-left: 1rem; }
+  .contact-socials { list-style: none; display: flex; flex-direction: column; gap: .6rem; margin-top: 1rem; }
+  .cs-link { font-family: var(--font-terminal); font-size: .65rem; color: var(--gray); text-decoration: none; display: flex; align-items: center; gap: 1rem; padding: .6rem .8rem; border: 1px solid var(--border); transition: all .25s; letter-spacing: .1em; overflow-wrap: anywhere; }
+  .cs-link:hover { color: var(--amber); border-color: rgba(255,32,64,.25); background: var(--amber-glow); transform: translateX(4px); }
+  .cs-arrow { margin-left: auto; opacity: 0; transform: translateX(-6px); transition: all .25s; }
+  .cs-link:hover .cs-arrow { opacity: 1; transform: translateX(0); }
+  .contact-form-terminal { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; box-shadow: 0 40px 80px rgba(0,0,0,.5); transition-delay: .2s; }
+  .cft-bar { height: 40px; background: var(--void); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 1rem; gap: .5rem; }
+  .cft-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .cft-dot:nth-child(1) { background: #ff5f57; } .cft-dot:nth-child(2) { background: #febc2e; } .cft-dot:nth-child(3) { background: #28c840; }
+  .cft-title { font-family: var(--font-terminal); font-size: .65rem; color: var(--gray); margin: 0 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cft-body { padding: 1.8rem 2rem; }
+  .cft-row { margin-bottom: 1.4rem; }
+  .cft-label { font-family: var(--font-terminal); font-size: .62rem; color: var(--amber); letter-spacing: .12em; margin-bottom: .4rem; display: flex; align-items: center; gap: .5rem; }
+  .cft-label::before { content: '$'; color: var(--green); }
+  .cft-input { width: 100%; background: transparent; border: none; border-bottom: 1px solid var(--border); color: var(--white); font-family: var(--font-terminal); font-size: .82rem; padding: .5rem 0; outline: none; transition: border-color .2s; letter-spacing: .04em; border-radius: 0; }
+  .cft-input:focus { border-bottom-color: var(--amber); }
+  .cft-input::placeholder, .cft-textarea::placeholder { color: var(--gray2); }
+  .cft-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .cft-textarea { width: 100%; background: transparent; border: 1px solid var(--border); color: var(--white); font-family: var(--font-terminal); font-size: .78rem; padding: .8rem 1rem; outline: none; resize: none; border-radius: 2px; transition: border-color .2s; letter-spacing: .04em; line-height: 1.8; }
+  .cft-textarea:focus { border-color: var(--amber); }
+  .cft-submit { width: 100%; background: transparent; border: 1px solid var(--amber); color: var(--amber); font-family: var(--font-terminal); font-size: .78rem; letter-spacing: .15em; padding: .9rem; transition: all .25s; position: relative; overflow: hidden; margin-top: .5rem; }
+  .cft-submit::before { content: ''; position: absolute; inset: 0; background: var(--amber); transform: translateX(-101%); transition: transform .3s ease; }
+  .cft-submit:hover::before { transform: translateX(0); }
+  .cft-submit:hover { color: var(--void); }
+  .cft-submit-text { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; gap: .6rem; }
+  .cft-error { margin-top: 1rem; font-family: var(--font-terminal); font-size: .65rem; color: var(--amber); letter-spacing: .06em; line-height: 1.7; }
+  .cft-error a { color: var(--cyan); }
+  .cft-success { padding: 2rem; text-align: center; font-family: var(--font-terminal); font-size: .72rem; color: var(--green); letter-spacing: .12em; line-height: 2; }
+  .cft-success .big { font-family: var(--font-display); font-size: 2rem; color: var(--amber); display: block; margin-bottom: .5rem; }
+  @media (max-width: 1100px) { .contact-layout { grid-template-columns: 1fr; gap: 3rem; } }
+  @media (max-width: 900px) { .cft-grid { grid-template-columns: 1fr; } .cft-body { padding: 1.4rem; } }
+</style>

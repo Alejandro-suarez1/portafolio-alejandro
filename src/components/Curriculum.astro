@@ -1,0 +1,166 @@
+---
+import { Image } from 'astro:assets';
+import Icon from './Icon.astro';
+import cvPreview from '../assets/cv-preview.jpg';
+import { site } from '../data/site';
+
+const props = [
+  ['NOMBRE', site.name],
+  ['ROL', site.role],
+  ['FORMACIÓN', 'Ing. de Software · TdeA'],
+  ['EXP.', '1 año'],
+  ['IDIOMAS', 'ES · EN (B1)'],
+  ['CIUDAD', site.city],
+];
+---
+<section id="curriculum" class="section deep">
+  <div class="sec-header reveal cv-head"><div class="sec-label">ARCHIVO PERSONAL</div><h2 class="sec-h">CURRI<span class="dim">CULUM</span></h2></div>
+  <div class="cv-layout reveal">
+    <div class="cv-sheet-col">
+      <div class="cv-sheet-float">
+        <button type="button" class="cv-sheet" id="cvSheet" data-open-cv data-label="VER CV" aria-label="Ver hoja de vida">
+          <Image src={cvPreview} alt="Vista previa de la hoja de vida de Alejandro Suarez" widths={[300, 460, 640]} sizes="(max-width: 900px) 72vw, 320px" loading="lazy" />
+          <span class="cv-scan"></span>
+          <span class="ab-corner tl"></span><span class="ab-corner tr"></span><span class="ab-corner bl"></span><span class="ab-corner br"></span>
+          <span class="cv-sheet-hint"><Icon name="expand" size="0.8rem" />&nbsp; VER COMPLETA</span>
+        </button>
+      </div>
+      <div class="cv-sheet-tag">◈ <span>HOJA_DE_VIDA_{site.year}.PDF</span> · 1 PÁG · A4</div>
+    </div>
+
+    <div class="cv-meta">
+      <div class="cv-file-card">
+        <div class="cv-file-header">
+          <div class="cv-file-icon" aria-hidden="true">📄</div>
+          <div class="cv-file-info"><div class="cv-file-name">ALEJANDRO_SUAREZ_CV</div><div class="cv-file-size">PDF · {site.cv.sizeLabel} · ACTUALIZADO {site.year}</div></div>
+        </div>
+        <dl class="cv-props">
+          {props.map(([k, v]) => <div class="cv-prop"><dt class="cv-prop-key">{k}</dt><dd class="cv-prop-val">{v}</dd></div>)}
+          <div class="cv-prop"><dt class="cv-prop-key">DISPONIBLE</dt><dd class="cv-prop-val green">● SÍ</dd></div>
+        </dl>
+      </div>
+      <div class="cv-actions">
+        <button type="button" class="cv-big-btn alt" data-open-cv data-label="VER CV">
+          <span class="cv-btn-icon"><Icon name="eye" /></span>
+          <span class="cv-btn-text"><span class="cv-btn-label">VER CV</span><span class="cv-btn-sub">EN EL NAVEGADOR</span></span>
+        </button>
+        <a href={site.cv.url} id="cvDlBtn" class="cv-big-btn" download={site.cv.downloadName}>
+          <span class="cv-btn-icon"><Icon name="download" /></span>
+          <span class="cv-btn-text"><span class="cv-btn-label" data-dl-label>DESCARGAR</span><span class="cv-btn-sub" data-dl-sub>PDF · 1 PÁGINA</span></span>
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div id="cvModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="cvmTitle" aria-hidden="true">
+  <div class="cvm-header">
+    <div><h2 class="m-title" id="cvmTitle">HOJA DE VIDA</h2><div class="m-sub">{site.name} · PDF · 1 página</div></div>
+    <div class="cvm-actions">
+      <a href={site.cv.url} class="bc-btn" download={site.cv.downloadName}>⬇ DESCARGAR</a>
+      <button type="button" class="m-close" data-close-modal data-autofocus aria-label="Cerrar">✕</button>
+    </div>
+  </div>
+  <iframe class="cvm-frame" id="cvFrame" title={`Hoja de vida de ${site.name}`} loading="lazy"></iframe>
+</div>
+
+<script>
+  import { REDUCED_MOTION, FINE_POINTER } from '../scripts/env';
+  import { openModal } from '../scripts/modal';
+
+  const url = (document.getElementById('cvDlBtn') as HTMLAnchorElement).getAttribute('href')!;
+
+  // Escritorio: visor dentro de la página. Celular/táctil: pestaña nueva (mejor lector de PDF).
+  function openCV() {
+    if (matchMedia('(max-width: 900px), (hover: none)').matches) { window.open(url, '_blank', 'noopener'); return; }
+    const frame = document.getElementById('cvFrame') as HTMLIFrameElement;
+    if (!frame.getAttribute('src')) frame.src = `${url}#view=FitH`;
+    openModal(document.getElementById('cvModal')!);
+  }
+  document.querySelectorAll('[data-open-cv]').forEach((el) => el.addEventListener('click', openCV));
+
+  // Confirmación visual al descargar
+  const dl = document.getElementById('cvDlBtn')!;
+  const label = dl.querySelector('[data-dl-label]')!, sub = dl.querySelector('[data-dl-sub]')!;
+  dl.addEventListener('click', () => {
+    label.textContent = '¡LISTO!';
+    sub.textContent = 'CV descargado ✓';
+    setTimeout(() => { label.textContent = 'DESCARGAR'; sub.textContent = 'PDF · 1 PÁGINA'; }, 2500);
+  });
+
+  // La hoja se inclina siguiendo el mouse
+  const sheet = document.getElementById('cvSheet')!;
+  const col = sheet.closest<HTMLElement>('.cv-sheet-col')!;
+  if (!REDUCED_MOTION && FINE_POINTER) {
+    col.addEventListener('pointerenter', () => sheet.classList.add('tracking'));
+    col.addEventListener('pointermove', (e) => {
+      const r = sheet.getBoundingClientRect();
+      sheet.style.setProperty('--ry', `${(((e.clientX - r.left) / r.width - 0.5) * 22).toFixed(2)}deg`);
+      sheet.style.setProperty('--rx', `${(-((e.clientY - r.top) / r.height - 0.5) * 16).toFixed(2)}deg`);
+    });
+    col.addEventListener('pointerleave', () => { sheet.classList.remove('tracking'); sheet.style.removeProperty('--ry'); sheet.style.removeProperty('--rx'); });
+  }
+</script>
+
+<style is:global>
+  #curriculum { gap: 1rem; }
+  .cv-head { max-width: 1000px; margin-bottom: 2rem; }
+  .cv-layout { display: grid; grid-template-columns: .9fr 1.1fr; gap: 5rem; align-items: center; width: 100%; max-width: 1000px; transition-delay: .2s; }
+  .cv-sheet-col { display: flex; flex-direction: column; align-items: center; gap: 1.8rem; perspective: 1200px; }
+  .cv-sheet-float { animation: cvFloat 6s ease-in-out infinite; }
+  @keyframes cvFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  .cv-sheet { position: relative; display: block; padding: 0; border: 0; background: #fff; width: min(320px, 72vw); aspect-ratio: 210 / 297; transform: rotateY(var(--ry, -14deg)) rotateX(var(--rx, 6deg));
+    transition: transform .6s cubic-bezier(.23,1,.32,1), box-shadow .4s;
+    box-shadow: -30px 40px 60px rgba(0,0,0,.6), 0 0 0 1px rgba(255,32,64,.15), 0 0 50px rgba(255,32,64,.08); }
+  .cv-sheet.tracking { transition: transform .12s ease-out, box-shadow .4s; }
+  .cv-sheet img { width: 100%; height: 100%; object-fit: cover; border-radius: 2px; }
+  .cv-sheet::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(115deg, rgba(255,255,255,.16) 0%, transparent 35%, transparent 65%, rgba(0,0,0,.28)); }
+  .cv-sheet:hover, .cv-sheet:focus-visible { box-shadow: -20px 50px 80px rgba(0,0,0,.7), 0 0 0 1px rgba(255,32,64,.4), 0 0 70px rgba(255,32,64,.18); }
+  .cv-scan { position: absolute; left: 0; right: 0; top: 0; height: 2px; z-index: 3; pointer-events: none; background: linear-gradient(90deg, transparent, var(--amber), var(--cyan), transparent); box-shadow: 0 0 12px var(--amber); animation: cvScan 3.4s ease-in-out infinite; }
+  @keyframes cvScan { 0% { top: 0; opacity: 0; } 10%, 90% { opacity: .8; } 100% { top: 100%; opacity: 0; } }
+  .cv-sheet-hint { position: absolute; left: 50%; bottom: 1rem; z-index: 4; transform: translate(-50%, 8px); opacity: 0; transition: all .3s; white-space: nowrap; display: flex; align-items: center;
+    background: rgba(3,4,10,.88); border: 1px solid rgba(255,32,64,.35); color: var(--amber); font-family: var(--font-terminal); font-size: .6rem; letter-spacing: .14em; padding: .45rem .9rem; }
+  .cv-sheet:hover .cv-sheet-hint, .cv-sheet:focus-visible .cv-sheet-hint { opacity: 1; transform: translate(-50%, 0); }
+  @media (hover: none) { .cv-sheet-hint { opacity: 1; transform: translate(-50%, 0); } }
+  .cv-sheet-tag { font-family: var(--font-terminal); font-size: .6rem; color: var(--gray); letter-spacing: .15em; }
+  .cv-sheet-tag span { color: var(--amber); }
+
+  .cv-file-card { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 2rem; position: relative; overflow: hidden; }
+  .cv-file-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--amber), var(--cyan), var(--amber)); background-size: 200%; animation: cvShine 3s linear infinite; }
+  @keyframes cvShine { 0% { background-position: 200%; } 100% { background-position: -200%; } }
+  .cv-file-header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+  .cv-file-icon { width: 52px; height: 64px; background: linear-gradient(135deg, var(--surface), var(--deep)); border: 1px solid var(--border); border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 1.6rem; position: relative; flex-shrink: 0; }
+  .cv-file-icon::after { content: 'PDF'; position: absolute; bottom: -1px; left: 0; right: 0; background: var(--red); font-family: var(--font-terminal); font-size: .45rem; color: white; text-align: center; padding: .15rem 0; letter-spacing: .06em; border-radius: 0 0 3px 3px; }
+  .cv-file-info { flex: 1; min-width: 0; }
+  .cv-file-name { font-family: var(--font-display); font-size: 1.4rem; letter-spacing: .04em; margin-bottom: .3rem; overflow-wrap: anywhere; }
+  .cv-file-size { font-family: var(--font-terminal); font-size: .62rem; color: var(--gray); letter-spacing: .1em; }
+  .cv-props { display: flex; flex-direction: column; gap: .6rem; }
+  .cv-prop { display: flex; justify-content: space-between; gap: 1rem; font-family: var(--font-terminal); font-size: .65rem; }
+  .cv-prop-key { color: var(--gray); letter-spacing: .1em; }
+  .cv-prop-val { color: var(--amber); text-align: right; }
+  .cv-prop-val.green { color: var(--green); }
+
+  .cv-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.2rem; }
+  .cv-big-btn { position: relative; width: 100%; height: 72px; background: transparent; border: 1px solid rgba(255,32,64,.3); border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 1rem; color: var(--amber); transition: all .4s; text-decoration: none; }
+  .cv-big-btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,32,64,.08), rgba(0,229,255,.04)); opacity: 0; transition: opacity .3s; }
+  .cv-big-btn::after { content: ''; position: absolute; bottom: 0; left: 0; height: 2px; width: 0; background: linear-gradient(90deg, var(--amber), #ff6b9d); transition: width .4s ease; }
+  .cv-big-btn:hover::before { opacity: 1; } .cv-big-btn:hover::after { width: 100%; }
+  .cv-big-btn:hover { border-color: rgba(255,32,64,.6); box-shadow: 0 0 40px rgba(255,32,64,.15), 0 8px 30px rgba(0,0,0,.4); transform: translateY(-3px); }
+  .cv-big-btn.alt { border-color: rgba(0,229,255,.3); color: var(--cyan); }
+  .cv-big-btn.alt::after { background: linear-gradient(90deg, var(--cyan), #7df9ff); }
+  .cv-big-btn.alt:hover { border-color: rgba(0,229,255,.6); box-shadow: 0 0 40px rgba(0,229,255,.14), 0 8px 30px rgba(0,0,0,.4); }
+  .cv-btn-icon { font-size: 1.4rem; display: flex; animation: cvBounce 2s ease-in-out infinite; }
+  @keyframes cvBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+  .cv-btn-text { display: flex; flex-direction: column; align-items: flex-start; gap: .1rem; }
+  .cv-btn-label { font-family: var(--font-display); font-size: 1.25rem; letter-spacing: .08em; line-height: 1; }
+  .cv-btn-sub { font-family: var(--font-terminal); font-size: .55rem; color: var(--gray); letter-spacing: .12em; }
+
+  #cvModal { z-index: 60000; background: rgba(3,4,10,.97); backdrop-filter: blur(24px); justify-content: flex-start; padding: 1.5rem 2rem; gap: 1rem; }
+  .cvm-header { width: 100%; max-width: 900px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+  .cvm-actions { display: flex; align-items: center; gap: .8rem; }
+  .cvm-frame { flex: 1; width: 100%; max-width: 900px; border: 1px solid rgba(255,32,64,.15); border-radius: 4px; background: #fff; }
+
+  @media (max-width: 1100px) { .cv-layout { grid-template-columns: 1fr; gap: 3.5rem; } }
+  @media (max-width: 900px) { .cv-file-card { padding: 1.5rem; } .cv-file-name { font-size: 1.1rem; } #cvModal { padding: 1rem; } }
+  @media (max-width: 520px) { .cv-actions { grid-template-columns: 1fr; } }
+</style>

@@ -1,0 +1,97 @@
+---
+import ProjectCard from './ProjectCard.astro';
+import { projects } from '../data/projects';
+---
+<section id="proyectos" class="section deep">
+  <div class="sec-header reveal"><div class="sec-label">DIRECTORIO DE PROYECTOS</div><h2 class="sec-h">WORK<span class="dim">.EXE</span></h2></div>
+  <div class="bento-grid">
+    {projects.map((project, index) => <ProjectCard project={project} index={index} />)}
+    <article class="bc bc-6 reveal" style="--bc-accent:var(--green)" data-delay={projects.length * 80}>
+      <div class="bc-preview bc-soon">◌ &nbsp; PRÓXIMO PROYECTO EN CONSTRUCCIÓN</div>
+      <div class="bc-body bc-soon-body">
+        <div>
+          <div class="bc-tags"><span class="bc-tag green-t"><span class="bc-pulse"></span>EN PROGRESO</span></div>
+          <h3 class="bc-title">Coming Soon — Stay Tuned 🚀</h3>
+        </div>
+        <a href="#contacto" class="bc-btn">◈ COLABORAR</a>
+      </div>
+    </article>
+  </div>
+</section>
+
+<script>
+  import { REDUCED_MOTION, FINE_POINTER } from '../scripts/env';
+  import { openGallery } from '../scripts/gallery';
+
+  // Botones CAPTURAS → galería
+  document.querySelectorAll<HTMLButtonElement>('[data-gallery]').forEach((btn) => {
+    btn.addEventListener('click', () => openGallery(btn.dataset.title ?? '', JSON.parse(btn.dataset.gallery ?? '[]')));
+  });
+
+  // Inclinación 3D con brillo que sigue al cursor (solo mouse)
+  if (!REDUCED_MOTION && FINE_POINTER) {
+    document.querySelectorAll<HTMLElement>('.bc').forEach((card) => {
+      const glare = document.createElement('span');
+      glare.className = 'bc-glare';
+      card.appendChild(glare);
+      card.addEventListener('pointerenter', () => card.classList.add('tilting'));
+      card.addEventListener('pointermove', (e) => {
+        const r = card.getBoundingClientRect();
+        const px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+        card.style.transform = `perspective(900px) rotateX(${((0.5 - py) * 9).toFixed(2)}deg) rotateY(${((px - 0.5) * 11).toFixed(2)}deg) translateY(-4px)`;
+        card.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`);
+        card.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`);
+      });
+      card.addEventListener('pointerleave', () => { card.classList.remove('tilting'); card.style.transform = ''; });
+    });
+  }
+</script>
+
+<style is:global>
+  .bento-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1rem; width: 100%; }
+  .bc { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; position: relative; transition: border-color .35s, box-shadow .35s, transform .35s, opacity .8s ease; }
+  /* Capas decorativas: nunca deben robar clics a los botones */
+  .bc::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(135deg, rgba(255,32,64,.05) 0%, transparent 60%); opacity: 0; transition: opacity .35s; border-radius: 10px; }
+  .bc::after { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; pointer-events: none; background: var(--bc-accent, var(--amber)); transform: scaleX(0); transform-origin: left; transition: transform .4s ease; }
+  .bc:hover { border-color: rgba(255,32,64,.35); box-shadow: 0 20px 60px rgba(0,0,0,.5), 0 0 0 1px rgba(255,32,64,.1), 0 0 50px rgba(255,32,64,.06); transform: translateY(-4px); }
+  .bc:hover::before { opacity: 1; }
+  .bc:hover::after { transform: scaleX(1); }
+  .bc.tilting { transition: border-color .35s, box-shadow .35s, transform .12s ease-out; }
+  .bc-glare { position: absolute; inset: 0; pointer-events: none; border-radius: inherit; z-index: 3; opacity: 0; transition: opacity .3s; background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255,255,255,.09), transparent 45%); }
+  .bc:hover .bc-glare { opacity: 1; }
+  .bc-1 { grid-column: span 5; grid-row: span 2; } .bc-2 { grid-column: span 4; } .bc-3 { grid-column: span 3; }
+  .bc-4 { grid-column: span 4; } .bc-5 { grid-column: span 3; } .bc-6 { grid-column: span 5; }
+  .bc-preview { background: var(--deep); display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; height: 130px; }
+  .bc-1 .bc-preview { height: 380px; }
+  .bc-preview::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,32,64,.07), rgba(0,229,255,.04)); }
+  .bc-preview img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; filter: saturate(.9) brightness(.82); transition: transform .7s cubic-bezier(.23,1,.32,1), filter .4s; }
+  .bc:hover .bc-preview img { transform: scale(1.06); filter: none; }
+  .bc-preview.has-img::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(7,8,16,.9)); pointer-events: none; }
+  .bc-preview.center img { object-position: center; }
+  .bc-preview.left img { object-position: left center; }
+  .bc-num { position: absolute; bottom: .6rem; right: .8rem; font-family: var(--font-display); font-size: 3rem; line-height: 1; pointer-events: none; z-index: 2; color: rgba(255,255,255,.16); }
+  .bc-url { position: absolute; left: 1rem; bottom: .8rem; z-index: 2; font-family: var(--font-terminal); font-size: .62rem; letter-spacing: .1em; color: var(--cyan); text-shadow: 0 0 10px rgba(0,229,255,.5); }
+  .bc-badge { position: absolute; top: 1rem; left: 1rem; z-index: 4; font-family: var(--font-terminal); font-size: .58rem; color: var(--void); background: var(--amber); padding: .2rem .7rem; letter-spacing: .08em; }
+  .bc-badge.live { background: rgba(3,4,10,.85); color: var(--green); border: 1px solid rgba(57,255,110,.35); backdrop-filter: blur(6px); }
+  .bc-pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); animation: blink 1.5s infinite; display: inline-block; margin-right: .5rem; vertical-align: middle; }
+  .bc-body { padding: 1.2rem 1.4rem 1.4rem; }
+  .bc-1 .bc-body { padding: 1.4rem 1.6rem 1.6rem; }
+  .bc-tags { list-style: none; display: flex; gap: .35rem; flex-wrap: wrap; margin-bottom: .55rem; }
+  .bc-tag { font-family: var(--font-terminal); font-size: .55rem; color: var(--amber); background: var(--amber-dim); border: 1px solid rgba(255,32,64,.2); padding: .15rem .5rem; letter-spacing: .04em; }
+  .bc-tag.alt { color: var(--cyan); background: rgba(0,229,255,.07); border-color: rgba(0,229,255,.15); }
+  .bc-tag.green-t { color: var(--green); background: rgba(57,255,110,.07); border-color: rgba(57,255,110,.2); }
+  .bc-title { font-family: var(--font-display); font-weight: 400; letter-spacing: .02em; margin-bottom: .4rem; font-size: 1.15rem; }
+  .bc-1 .bc-title { font-size: 1.8rem; } .bc-2 .bc-title, .bc-4 .bc-title { font-size: 1.3rem; }
+  .bc-desc { color: var(--gray); font-size: .82rem; line-height: 1.6; font-weight: 300; }
+  .bc-links { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+  .bc-btn { font-family: var(--font-terminal); font-size: .6rem; color: var(--amber); border: 1px solid rgba(255,32,64,.25); padding: .3rem .75rem; background: transparent; transition: all .2s; text-decoration: none; letter-spacing: .06em; }
+  .bc-btn:hover { background: var(--amber-dim); }
+  .bc-btn.ghost { color: var(--gray); border-color: var(--border); }
+  .bc-btn.ghost:hover { color: var(--white); border-color: var(--bright-border); }
+  .bc-soon { height: 80px; font-family: var(--font-terminal); font-size: .9rem; color: rgba(57,255,110,.4); letter-spacing: .2em; text-align: center; }
+  .bc-soon-body { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; padding: .9rem 1.4rem; }
+  .bc-soon-body .bc-tags { margin-bottom: .4rem; }
+  .bc-6 .bc-title { font-size: 1.1rem; margin: 0; }
+  @media (max-width: 1100px) { .bc-1, .bc-2, .bc-3, .bc-4, .bc-5, .bc-6 { grid-column: span 6; grid-row: auto; } }
+  @media (max-width: 700px) { .bento-grid { grid-template-columns: 1fr; } .bc-1, .bc-2, .bc-3, .bc-4, .bc-5, .bc-6 { grid-column: span 1; } .bc-1 .bc-preview { height: auto; aspect-ratio: 16 / 9; } }
+</style>

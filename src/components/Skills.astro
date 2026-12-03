@@ -1,0 +1,125 @@
+---
+import Icon from './Icon.astro';
+import { sphere, bars } from '../data/skills';
+---
+<section id="skills" class="section void">
+  <div class="skills-layout">
+    <div class="reveal-l">
+      <div class="sec-label">ANÁLISIS DE STACK</div>
+      <h2 class="sec-h">TECH<br /><span class="dim">SPHERE</span></h2>
+    </div>
+    <div></div>
+    <div class="tech-sphere reveal-l" id="techSphere" data-label="ARRASTRA" role="img" aria-label={`Tecnologías: ${sphere.map((s) => s.label).join(', ')}`}>
+      {sphere.map((t) => (
+        <div class="ts-item" aria-hidden="true">
+          {t.icon ? <><Icon name={t.icon} size="2rem" /><span>{t.label}</span></> : <b>{t.label}</b>}
+        </div>
+      ))}
+      <div class="ts-hint" aria-hidden="true">◈ ARRASTRA PARA GIRAR</div>
+    </div>
+    <ul class="skills-list reveal-r" id="skillsList">
+      {bars.map((b) => (
+        <li class="skill-row">
+          <div class="skill-head">
+            <span class="skill-name-t"><Icon name={b.icon} size="0.95rem" />{b.label}</span>
+            <span class="skill-pct">{b.level}%</span>
+          </div>
+          <div class="skill-track" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow={b.level} aria-label={b.label}>
+            <div class="skill-fill" style={`--w:${b.level}%`}></div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+
+<script>
+  import { REDUCED_MOTION } from '../scripts/env';
+
+  // Esfera: distribución de Fibonacci + rotación con inercia (sin librerías)
+  const box = document.getElementById('techSphere');
+  if (box) {
+    const items = [...box.querySelectorAll<HTMLElement>('.ts-item')];
+    const N = items.length;
+    const pts = items.map((el, i) => {
+      const k = i + 0.5, phi = Math.acos(1 - (2 * k) / N), th = Math.PI * (1 + Math.sqrt(5)) * k;
+      return { el, x: Math.cos(th) * Math.sin(phi), y: Math.sin(th) * Math.sin(phi), z: Math.cos(phi) };
+    });
+    const AUTO = REDUCED_MOTION ? 0 : 0.0035;
+    let ax = -0.25, ay = 0, vx = 0, vy = AUTO, drag = false, lx = 0, ly = 0, visible = false, raf = 0;
+
+    const render = () => {
+      const R = box.clientWidth * 0.4, cx = Math.cos(ax), sx = Math.sin(ax), cy = Math.cos(ay), sy = Math.sin(ay);
+      for (const p of pts) {
+        const x = p.x * cy + p.z * sy;
+        let z = -p.x * sy + p.z * cy;
+        const y = p.y * cx - z * sx;
+        z = p.y * sx + z * cx;
+        const t = (z + 1) / 2;
+        p.el.style.transform = `translate(-50%,-50%) translate3d(${(x * R).toFixed(1)}px,${(y * R).toFixed(1)}px,0) scale(${(0.5 + 0.65 * t).toFixed(3)})`;
+        p.el.style.opacity = (0.06 + 0.94 * t * t).toFixed(2);
+        p.el.style.zIndex = String(Math.round(t * 100));
+      }
+    };
+    const loop = () => {
+      if (!drag) { vx *= 0.94; vy += (AUTO - vy) * 0.03; }
+      ax = Math.max(-1.2, Math.min(1.2, ax + vx));
+      ay += vy;
+      render();
+      const moving = drag || Math.abs(vy - AUTO) > 0.0001 || Math.abs(vx) > 0.0001;
+      raf = visible || moving ? requestAnimationFrame(loop) : 0;
+    };
+    const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
+
+    box.addEventListener('pointerdown', (e) => { drag = true; lx = e.clientX; ly = e.clientY; vx = vy = 0; box.setPointerCapture(e.pointerId); kick(); });
+    box.addEventListener('pointermove', (e) => { if (!drag) return; vy = (e.clientX - lx) * 0.006; vx = -(e.clientY - ly) * 0.006; lx = e.clientX; ly = e.clientY; });
+    const end = () => { drag = false; };
+    box.addEventListener('pointerup', end);
+    box.addEventListener('pointercancel', end);
+    new IntersectionObserver((en) => { visible = en[0].isIntersecting; if (visible && AUTO) kick(); }).observe(box);
+    addEventListener('resize', render, { passive: true });
+    render();
+  }
+
+  // Barras: se llenan una tras otra al entrar en pantalla
+  const list = document.getElementById('skillsList');
+  if (list) {
+    new IntersectionObserver((en, obs) => {
+      if (!en[0].isIntersecting) return;
+      list.querySelectorAll<HTMLElement>('.skill-fill').forEach((b, i) => setTimeout(() => b.classList.add('on'), i * 100));
+      obs.disconnect();
+    }, { threshold: 0.2 }).observe(list);
+  }
+</script>
+
+<style is:global>
+  #skills { min-height: 100vh; justify-content: center; }
+  .skills-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 6rem; align-items: center; width: 100%; max-width: 1100px; position: relative; z-index: 2; }
+  .tech-sphere { position: relative; width: 420px; height: 420px; margin: auto; touch-action: pan-y; user-select: none; transition-delay: 0.2s; }
+  .tech-sphere::before { content: ''; position: absolute; inset: 6%; border-radius: 50%; border: 1px solid rgba(255,32,64,.12); box-shadow: inset 0 0 60px rgba(255,32,64,.06); }
+  .tech-sphere::after { content: ''; position: absolute; inset: 30%; border-radius: 50%; background: radial-gradient(circle, rgba(0,229,255,.08), transparent 70%); filter: blur(10px); }
+  .ts-item { position: absolute; left: 50%; top: 50%; display: flex; flex-direction: column; align-items: center; gap: 0.3rem; will-change: transform, opacity; z-index: 1; }
+  .ts-item svg { color: var(--amber); filter: drop-shadow(0 0 7px rgba(255,32,64,.55)); transition: color 0.2s, filter 0.2s; }
+  .ts-item:nth-child(even) svg { color: var(--cyan); filter: drop-shadow(0 0 7px rgba(0,229,255,.5)); }
+  .ts-item span { font-family: var(--font-terminal); font-size: 0.55rem; letter-spacing: 0.14em; color: var(--gray); white-space: nowrap; }
+  .ts-item b { font-family: var(--font-display); font-weight: 400; font-size: 1.5rem; letter-spacing: 0.06em; color: var(--white); white-space: nowrap; }
+  .ts-item:hover svg { color: #fff; filter: drop-shadow(0 0 9px #fff); }
+  .ts-hint { position: absolute; bottom: -1.6rem; left: 0; right: 0; text-align: center; font-family: var(--font-terminal); font-size: 0.55rem; color: var(--gray); letter-spacing: 0.2em; }
+  .skills-list { list-style: none; display: flex; flex-direction: column; gap: 1.2rem; transition-delay: 0.2s; }
+  .skill-row { display: flex; flex-direction: column; gap: 0.4rem; }
+  .skill-head { display: flex; justify-content: space-between; align-items: center; }
+  .skill-name-t { font-family: var(--font-terminal); font-size: 0.72rem; color: var(--white); letter-spacing: 0.1em; display: flex; align-items: center; gap: 0.6rem; }
+  .skill-name-t svg { color: var(--amber); }
+  .skill-pct { font-family: var(--font-terminal); font-size: 0.65rem; color: var(--amber); }
+  .skill-track { height: 2px; background: var(--border); border-radius: 1px; position: relative; }
+  .skill-fill { height: 100%; background: linear-gradient(90deg, var(--amber), #ff6b9d); border-radius: 1px; width: 0; transition: width 1.4s cubic-bezier(.23,1,.32,1); position: relative; }
+  .skill-fill.on, html:not(.js) .skill-fill { width: var(--w); }
+  .skill-fill::after { content: ''; position: absolute; right: 0; top: 50%; transform: translateY(-50%); width: 6px; height: 6px; background: var(--amber); border-radius: 50%; box-shadow: 0 0 8px var(--amber); }
+  @media (max-width: 900px) {
+    .skills-layout { grid-template-columns: 1fr; gap: 3rem; }
+    .skills-layout > div:empty { display: none; }
+    .tech-sphere { width: 300px; height: 300px; }
+    .ts-item svg { width: 1.5rem; height: 1.5rem; }
+    .ts-item b { font-size: 1.15rem; }
+  }
+</style>

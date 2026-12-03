@@ -1,0 +1,44 @@
+---
+import { sections } from '../data/site';
+---
+<nav id="channel-hud" aria-label="Secciones">
+  {sections.map((s, i) => (
+    <a href={`#${s.id}`} class:list={['ch-item', { active: i === 0 }]} data-section={s.id} aria-label={s.label}>
+      <span class:list={['ch-tick', { sub: i % 2 === 1 }]}></span>
+      <span class="ch-num">{String(i + 1).padStart(2, '0')}</span>
+    </a>
+  ))}
+</nav>
+
+<script>
+  const items = [...document.querySelectorAll<HTMLAnchorElement>('.ch-item')];
+  const targets = items.map((a) => document.getElementById(a.dataset.section!));
+  const chLabel = document.getElementById('sbCh');
+  let current = -1, queued = false;
+
+  function update() {
+    queued = false;
+    let idx = 0;
+    targets.forEach((el, i) => { if (el && el.getBoundingClientRect().top <= innerHeight * 0.6) idx = i; });
+    if (idx === current) return;
+    current = idx;
+    items.forEach((a, i) => {
+      a.classList.toggle('active', i === idx);
+      if (i === idx) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
+    });
+    if (chLabel) chLabel.textContent = String(idx + 1).padStart(2, '0');
+  }
+  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+  update();
+</script>
+
+<style is:global>
+  #channel-hud { position: fixed; right: 2rem; top: 50%; transform: translateY(-50%); z-index: 500; display: flex; flex-direction: column; gap: 0.8rem; }
+  .ch-item { display: flex; align-items: center; gap: 0.5rem; text-decoration: none; }
+  .ch-tick { width: 4px; height: 20px; background: var(--gray2); border-radius: 2px; transition: all 0.3s; }
+  .ch-tick.sub { height: 10px; }
+  .ch-item.active .ch-tick { background: var(--amber); box-shadow: 0 0 8px rgba(255,32,64,.6); }
+  .ch-num { font-family: var(--font-terminal); font-size: 0.55rem; color: var(--gray); transition: color 0.3s; }
+  .ch-item.active .ch-num { color: var(--amber); }
+  @media (max-width: 900px) { #channel-hud { display: none; } }
+</style>

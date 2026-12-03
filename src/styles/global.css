@@ -1,0 +1,154 @@
+/* ───────────── TOKENS ───────────── */
+:root {
+  --void: #03040a;
+  --deep: #060810;
+  --surface: #0a0d16;
+  --glass: rgba(255, 255, 255, 0.03);
+  --border: rgba(255, 255, 255, 0.07);
+  --bright-border: rgba(255, 255, 255, 0.15);
+  --amber: #ff2040;
+  --amber-dim: rgba(255, 32, 64, 0.18);
+  --amber-glow: rgba(255, 32, 64, 0.05);
+  --cyan: #00e5ff;
+  --red: #ff6b35;
+  --green: #39ff6e;
+  --white: #f0f4ff;
+  --gray: #4a5168;
+  --gray2: #2a2f42;
+  --font-terminal: 'Share Tech Mono', ui-monospace, monospace;
+  --font-display: 'Bebas Neue', 'Arial Narrow', sans-serif;
+  --font-body: 'Outfit Variable', 'Outfit', system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+/* ───────────── BASE ───────────── */
+*,
+*::before,
+*::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  background: var(--void);
+  color: var(--white);
+  font-family: var(--font-body);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+html.loading body { overflow: hidden; }
+img, svg { display: block; max-width: 100%; }
+button { font: inherit; }
+a { color: inherit; }
+.icon { display: inline-block; flex-shrink: 0; vertical-align: middle; }
+:focus-visible { outline: 1px solid var(--cyan); outline-offset: 3px; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* Cursor propio solo con mouse (en táctil se usa el nativo) */
+@media (hover: hover) and (pointer: fine) {
+  html, html * { cursor: none !important; }
+}
+
+/* Scanlines + ruido */
+body::after {
+  content: ''; position: fixed; inset: 0; z-index: 9000; pointer-events: none;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0, 0, 0, 0.03) 2px, rgba(0, 0, 0, 0.03) 4px);
+}
+.noise {
+  position: fixed; inset: 0; z-index: 8999; pointer-events: none; opacity: 0.025;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ───────────── LAYOUT COMPARTIDO ───────────── */
+.panel { min-height: 100vh; position: relative; display: flex; align-items: center; overflow: hidden; }
+.section { position: relative; padding: 80px 4rem 5rem; display: flex; flex-direction: column; align-items: center; overflow-x: clip; }
+.section.void { background: var(--void); }
+.section.deep { background: var(--deep); }
+.section > .sec-header { width: 100%; }
+
+.sec-header { position: relative; z-index: 2; margin-bottom: 3rem; }
+.sec-label {
+  font-family: var(--font-terminal); font-size: 0.65rem; color: var(--amber); letter-spacing: 0.25em;
+  text-transform: uppercase; margin-bottom: 0.8rem; display: flex; align-items: center; gap: 0.8rem;
+}
+.sec-label::before { content: '//'; }
+.sec-h { font-family: var(--font-display); font-weight: 400; font-size: clamp(2.5rem, 5vw, 4rem); line-height: 1; letter-spacing: 0.02em; }
+.sec-h .dim { color: rgba(255, 255, 255, 0.2); }
+
+/* ───────────── BOTONES ───────────── */
+.btn-terminal {
+  font-family: var(--font-terminal); font-size: 0.75rem; letter-spacing: 0.12em; padding: 0.8rem 1.8rem;
+  border: 1px solid var(--amber); color: var(--amber); background: transparent; transition: all 0.25s;
+  display: flex; align-items: center; gap: 0.6rem; text-decoration: none; position: relative; overflow: hidden;
+}
+.btn-terminal::before { content: ''; position: absolute; inset: 0; background: var(--amber); transform: translateX(-101%); transition: transform 0.25s ease; }
+.btn-terminal:hover::before { transform: translateX(0); }
+.btn-terminal:hover { color: var(--void); }
+.btn-terminal span { position: relative; z-index: 1; }
+.btn-outline {
+  font-family: var(--font-terminal); font-size: 0.75rem; letter-spacing: 0.12em; padding: 0.8rem 1.8rem;
+  border: 1px solid var(--border); color: var(--gray); background: transparent; transition: all 0.25s;
+  display: flex; align-items: center; gap: 0.6rem; text-decoration: none;
+}
+.btn-outline:hover { border-color: var(--bright-border); color: var(--white); }
+
+/* ───────────── APARICIÓN AL HACER SCROLL ───────────── */
+.reveal, .reveal-l, .reveal-r { opacity: 0; transition: opacity 0.8s ease, transform 0.8s ease; }
+.reveal { transform: translateY(30px); }
+.reveal-l { transform: translateX(-30px); }
+.reveal-r { transform: translateX(30px); }
+.reveal.vis, .reveal-l.vis, .reveal-r.vis { opacity: 1; transform: none; }
+/* Sin JavaScript todo queda visible */
+html:not(.js) .reveal, html:not(.js) .reveal-l, html:not(.js) .reveal-r { opacity: 1; transform: none; }
+
+/* ───────────── KEYFRAMES COMPARTIDOS ───────────── */
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+@keyframes glitchIn {
+  0% { opacity: 0; filter: blur(8px); transform: translateY(10px); }
+  60% { filter: blur(0); transform: translateY(-2px); }
+  100% { opacity: 1; filter: blur(0); transform: translateY(0); }
+}
+@keyframes modalIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+@keyframes shake {
+  0%, 100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); }
+  60% { transform: translateX(-5px); } 80% { transform: translateX(5px); }
+}
+
+/* Esquinas decorativas (foto y hoja de vida) */
+.ab-corner { position: absolute; width: 28px; height: 28px; z-index: 2; pointer-events: none; }
+.ab-corner.tl { top: -2px; left: -2px; border-top: 2px solid var(--amber); border-left: 2px solid var(--amber); }
+.ab-corner.tr { top: -2px; right: -2px; border-top: 2px solid var(--amber); border-right: 2px solid var(--amber); }
+.ab-corner.bl { bottom: -2px; left: -2px; border-bottom: 2px solid rgba(255, 32, 64, 0.4); border-left: 2px solid rgba(255, 32, 64, 0.4); }
+.ab-corner.br { bottom: -2px; right: -2px; border-bottom: 2px solid rgba(255, 32, 64, 0.4); border-right: 2px solid rgba(255, 32, 64, 0.4); }
+
+/* Ventana de terminal (Sobre mí) y cursor parpadeante */
+.tw-cursor { width: 8px; height: 16px; background: var(--amber); display: inline-block; animation: blink 0.8s infinite; }
+
+/* ───────────── MODALES (base compartida) ───────────── */
+.modal {
+  position: fixed; inset: 0; z-index: 50000; background: rgba(3, 4, 10, 0.96); backdrop-filter: blur(20px);
+  display: none; align-items: center; justify-content: center; flex-direction: column; padding: 2rem;
+}
+.modal.open { display: flex; animation: modalIn 0.35s ease; }
+.m-close {
+  width: 40px; height: 40px; border: 1px solid var(--border); background: transparent; color: var(--amber);
+  font-size: 1.3rem; transition: all 0.2s; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.m-close:hover { background: var(--amber-dim); border-color: rgba(255, 32, 64, 0.4); }
+.m-title { font-family: var(--font-display); font-weight: 400; font-size: 1.6rem; letter-spacing: 0.04em; }
+.m-sub { font-family: var(--font-terminal); font-size: 0.62rem; color: var(--cyan); letter-spacing: 0.12em; margin-top: 0.2rem; }
+
+/* ───────────── RESPONSIVE GENERAL ───────────── */
+@media (max-width: 900px) {
+  .section { padding-left: 1.5rem; padding-right: 1.5rem; }
+}
+
+/* ───────────── MOVIMIENTO REDUCIDO ───────────── */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
+}
+
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-track { background: var(--void); }
+::-webkit-scrollbar-thumb { background: rgba(255, 32, 64, 0.3); }

@@ -1,0 +1,82 @@
+---
+import { site } from '../data/site';
+const lines = [
+  ['boot.sh — Initializing system', 'ok', '[OK]'],
+  ['portfolio.db — Loading project data', 'ok', '[OK]'],
+  ['animations.js — Mounting components', 'ok', '[OK]'],
+  ['techsphere.3d — Building skill sphere', 'ok', '[OK]'],
+  ['signal.exe — Ready to transmit', 'warn', '[LAUNCH ▶]'],
+];
+---
+<div id="loader" aria-hidden="true">
+  <div class="ld-scanline"></div><div class="ld-grid"></div><div class="ld-glow"></div>
+  <div class="ld-corner tl"></div><div class="ld-corner tr"></div><div class="ld-corner bl"></div><div class="ld-corner br"></div>
+  <div class="ld-center">
+    <div class="ld-logo">SIGNAL<div class="ld-fill">SIGNAL</div><div class="ld-g1">SIGNAL</div><div class="ld-g2">SIGNAL</div></div>
+    <div class="ld-tagline">{site.name} · {site.role.toUpperCase()}</div>
+    <div class="ld-lines">
+      {lines.map(([text, cls, tag]) => <div class="ld-ll">▶ {text} <span class={cls}>{tag}</span></div>)}
+    </div>
+    <div class="ld-bar-wrap"><div class="ld-bar"></div><div class="ld-bar-pct" id="ldPct">0%</div></div>
+    <div class="ld-status"><div class="ld-status-dot"></div>{site.name.toUpperCase()} · MEDELLÍN 🇨🇴 · {site.year}</div>
+  </div>
+</div>
+
+<script>
+  const root = document.documentElement;
+  if (root.classList.contains('loading')) {
+    const pctEl = document.getElementById('ldPct')!;
+    let pct = 0;
+    const iv = setInterval(() => {
+      pct = Math.min(100, pct + (Math.random() > 0.7 ? 3 : 1.6));
+      pctEl.textContent = `${Math.floor(pct)}%`;
+      if (pct >= 100) clearInterval(iv);
+    }, 24);
+    setTimeout(() => {
+      document.getElementById('loader')!.classList.add('hide');
+      root.classList.remove('loading');
+      try { sessionStorage.setItem('loader-seen', '1'); } catch { /* modo privado */ }
+    }, 2400);
+  }
+</script>
+
+<style is:global>
+  #loader { position: fixed; inset: 0; z-index: 99999; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; transition: opacity 0.8s ease, visibility 0.8s ease; }
+  html.no-loader #loader { display: none; }
+  #loader.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+  .ld-scanline { position: absolute; top: -4px; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, transparent, var(--amber), var(--cyan), var(--amber), transparent); animation: ldScan 2.6s ease-in-out forwards; z-index: 2; }
+  @keyframes ldScan { 0% { top: -4px; opacity: 0; } 5% { opacity: 1; } 95% { opacity: 0.6; } 100% { top: 100%; opacity: 0; } }
+  .ld-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,32,64,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,32,64,.04) 1px, transparent 1px); background-size: 60px 60px; opacity: 0; animation: ldGridIn 0.6s 0.3s forwards; }
+  @keyframes ldGridIn { to { opacity: 1; } }
+  .ld-glow { position: absolute; width: 600px; height: 600px; background: radial-gradient(circle, rgba(255,32,64,.08) 0%, transparent 70%); pointer-events: none; animation: ldGlowPulse 2s ease-in-out infinite alternate; }
+  @keyframes ldGlowPulse { from { transform: scale(0.8); opacity: 0.6; } to { transform: scale(1.2); opacity: 1; } }
+  .ld-corner { position: absolute; width: 40px; height: 40px; border-color: rgba(255,32,64,.3); border-style: solid; opacity: 0; animation: ldFadeIn 0.4s 0.2s forwards; }
+  .ld-corner.tl { top: 2rem; left: 2rem; border-width: 2px 0 0 2px; }
+  .ld-corner.tr { top: 2rem; right: 2rem; border-width: 2px 2px 0 0; }
+  .ld-corner.bl { bottom: 2rem; left: 2rem; border-width: 0 0 2px 2px; }
+  .ld-corner.br { bottom: 2rem; right: 2rem; border-width: 0 2px 2px 0; }
+  .ld-center { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 2rem; }
+  .ld-logo { font-family: var(--font-display); font-size: clamp(5rem, 18vw, 14rem); line-height: 0.9; letter-spacing: 0.04em; color: transparent; -webkit-text-stroke: 1px rgba(255,32,64,.2); position: relative; user-select: none; }
+  .ld-logo > div { position: absolute; inset: 0; -webkit-text-stroke: 0; }
+  .ld-fill { color: var(--amber); clip-path: inset(100% 0 0 0); animation: ldFill 1.4s cubic-bezier(.23,1,.32,1) 0.4s forwards; }
+  @keyframes ldFill { to { clip-path: inset(0% 0 0 0); } }
+  .ld-g1, .ld-g2 { color: var(--cyan); opacity: 0; }
+  .ld-g1 { clip-path: polygon(0 15%, 100% 15%, 100% 35%, 0 35%); animation: ldG1 3s 0.8s infinite; }
+  .ld-g2 { clip-path: polygon(0 60%, 100% 60%, 100% 80%, 0 80%); animation: ldG2 3s 1.2s infinite; }
+  @keyframes ldG1 { 0%, 88%, 100% { opacity: 0; transform: translateX(0); } 89% { opacity: 0.7; transform: translateX(-6px); } 91% { opacity: 0.5; transform: translateX(4px); } 93% { opacity: 0; } }
+  @keyframes ldG2 { 0%, 90%, 100% { opacity: 0; transform: translateX(0); } 91% { opacity: 0.6; transform: translateX(5px); } 93% { opacity: 0.4; transform: translateX(-3px); } 95% { opacity: 0; } }
+  .ld-tagline { font-family: var(--font-terminal); font-size: 0.7rem; color: var(--gray); letter-spacing: 0.35em; text-transform: uppercase; opacity: 0; animation: ldFadeIn 0.5s 0.9s forwards; text-align: center; }
+  @keyframes ldFadeIn { to { opacity: 1; } }
+  .ld-lines { font-family: var(--font-terminal); font-size: 0.6rem; color: var(--gray2); line-height: 2; width: min(340px, 90vw); border-left: 2px solid rgba(255,32,64,.15); padding-left: 1rem; }
+  .ld-ll { opacity: 0; transform: translateY(6px); animation: ldLineIn 0.25s forwards; }
+  .ld-ll:nth-child(1) { animation-delay: 0.6s; } .ld-ll:nth-child(2) { animation-delay: 0.85s; } .ld-ll:nth-child(3) { animation-delay: 1.1s; }
+  .ld-ll:nth-child(4) { animation-delay: 1.35s; } .ld-ll:nth-child(5) { animation-delay: 1.6s; }
+  @keyframes ldLineIn { to { opacity: 1; transform: translateY(0); } }
+  .ld-ll .ok { color: var(--green); } .ld-ll .warn { color: var(--amber); }
+  .ld-bar-wrap { width: min(340px, 90vw); height: 2px; background: var(--gray2); position: relative; overflow: hidden; }
+  .ld-bar { height: 100%; width: 0; background: linear-gradient(90deg, var(--amber), #ff6b9d); animation: ldBar 2.2s cubic-bezier(.23,1,.32,1) 0.2s forwards; }
+  @keyframes ldBar { 0% { width: 0; } 40% { width: 55%; } 70% { width: 82%; } 88% { width: 95%; } 100% { width: 100%; } }
+  .ld-bar-pct { position: absolute; right: 0; top: -1.4rem; font-family: var(--font-terminal); font-size: 0.55rem; color: var(--amber); }
+  .ld-status { font-family: var(--font-terminal); font-size: 0.6rem; color: var(--gray); letter-spacing: 0.2em; display: flex; align-items: center; gap: 0.8rem; opacity: 0; animation: ldFadeIn 0.4s 1.4s forwards; }
+  .ld-status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: blink 1s infinite; }
+</style>

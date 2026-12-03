@@ -1,0 +1,161 @@
+---
+import { timeline } from '../data/timeline';
+const last = timeline.length - 1;
+---
+<section id="trayectoria" class="section deep">
+  <div class="sec-header reveal"><div class="sec-label">REGISTRO DE ACTIVIDAD</div><h2 class="sec-h">HISTO<span class="dim">RY</span></h2></div>
+  <div class="gl-term reveal">
+    <span><span class="p">alejandro@portfolio:~$</span> <span class="c">git log</span> <span class="a">--graph --reverse</span></span><span class="tw-cursor"></span>
+    <div class="gl-legend"><span class="lg-main">MAIN · EDUCACIÓN</span><span class="lg-work">WORK · EXPERIENCIA</span></div>
+  </div>
+  <div class="gl-wrap" id="glWrap">
+    <svg id="glSvg" aria-hidden="true">
+      <defs><clipPath id="glClip"><rect id="glClipRect" x="-40" y="0" width="200" height="0" /></clipPath></defs>
+      <path class="gl-dim" id="glMainDim" /><path class="gl-dim" id="glWorkDim" />
+      <g clip-path="url(#glClip)"><path class="gl-main" id="glMain" /><path class="gl-work" id="glWork" /></g>
+      <circle class="gl-spark" id="glSpark" r="3.5" />
+    </svg>
+    <ol class="gl-list">
+    {timeline.map((t, i) => (
+      <li class:list={['gl-row', { work: t.branch === 'work', head: i === last }]}>
+        <span class="gl-node" aria-hidden="true"></span>
+        <article class="gl-card" data-year={t.year}>
+          <div class="gl-meta">
+            <span class="gl-hash">{t.hash}</span>
+            <span class:list={['gl-ref', { head: i === last }]}>{i === last ? `HEAD → ${t.branch}` : t.branch}</span>
+            <span class="gl-date">Date: {t.date}</span>
+          </div>
+          <p class="gl-msg"><b>{t.type}:</b> {t.message}</p>
+          <h3 class="gl-ttl"><span class="gl-ttl-ghost" aria-hidden="true">{t.title}</span><span class="gl-ttl-type" data-text={t.title}>{t.title}</span></h3>
+          <div class="gl-org">◈ {t.org}</div>
+          <p class="gl-desc">{t.description}</p>
+          <ul class="gl-stack">{t.stack.map((s) => <li class="gl-s">{s}</li>)}</ul>
+        </article>
+      </li>
+    ))}
+    </ol>
+  </div>
+</section>
+
+<script>
+  import { REDUCED_MOTION } from '../scripts/env';
+
+  const wrap = document.getElementById('glWrap');
+  if (wrap) {
+    const $ = (id: string) => document.getElementById(id)!;
+    const svg = $('glSvg'), clip = $('glClipRect'), spark = $('glSpark');
+    const rows = [...wrap.querySelectorAll<HTMLElement>('.gl-row')];
+    let ys: number[] = [], H = 0, MX = 0, WX = 0, queued = false;
+
+    // Calcula la línea principal y la rama "work" según la posición real de cada nodo
+    const build = () => {
+      const cs = getComputedStyle(wrap);
+      MX = parseFloat(cs.getPropertyValue('--main-x'));
+      WX = parseFloat(cs.getPropertyValue('--work-x'));
+      H = wrap.offsetHeight;
+      svg.setAttribute('viewBox', `0 0 ${parseFloat(cs.getPropertyValue('--gutter'))} ${H}`);
+      ys = rows.map((r) => { const n = r.querySelector<HTMLElement>('.gl-node')!; return r.offsetTop + n.offsetTop + n.offsetHeight / 2; });
+      const main = `M${MX} ${ys[0]} L${MX} ${ys[ys.length - 1]}`;
+      let work = '';
+      const wi = rows.findIndex((r) => r.classList.contains('work'));
+      if (wi > 0 && wi < rows.length - 1) {
+        const a = ys[wi - 1], b = ys[wi], c = ys[wi + 1], k = Math.min(70, (b - a) / 2);
+        work = `M${MX} ${a} C${MX} ${a + k} ${WX} ${b - k} ${WX} ${b - k / 3} L${WX} ${b + k / 3} C${WX} ${c - k} ${MX} ${c - k} ${MX} ${c}`;
+      }
+      ['glMainDim', 'glMain'].forEach((id) => $(id).setAttribute('d', main));
+      ['glWorkDim', 'glWork'].forEach((id) => $(id).setAttribute('d', work));
+      update();
+    };
+
+    // Título que se escribe letra por letra (el "fantasma" reserva el espacio: sin saltos de layout)
+    const type = (el: HTMLElement) => {
+      if (el.dataset.done || REDUCED_MOTION) return;
+      el.dataset.done = '1';
+      const txt = el.dataset.text ?? '';
+      let i = 0;
+      el.textContent = '';
+      el.classList.add('typing');
+      const iv = setInterval(() => {
+        el.textContent = txt.slice(0, ++i);
+        if (i >= txt.length) { clearInterval(iv); el.classList.remove('typing'); }
+      }, 32);
+    };
+
+    const update = () => {
+      queued = false;
+      const y = REDUCED_MOTION ? H : Math.max(0, Math.min(H, innerHeight * 0.6 - wrap.getBoundingClientRect().top));
+      clip.setAttribute('height', String(y));
+      const last = ys[ys.length - 1];
+      spark.setAttribute('cx', String(MX));
+      spark.setAttribute('cy', String(Math.min(last, Math.max(ys[0], y))));
+      spark.style.opacity = y > ys[0] && y < last ? '1' : '0';
+      rows.forEach((r, i) => {
+        if (ys[i] <= y + 1 && !r.classList.contains('lit')) {
+          r.classList.add('lit');
+          type(r.querySelector<HTMLElement>('.gl-ttl-type')!);
+        }
+      });
+    };
+
+    addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+    new ResizeObserver(build).observe(wrap);
+    build();
+  }
+</script>
+
+<style is:global>
+  .gl-term { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.2rem; width: 100%; max-width: 1000px; margin-bottom: 2.5rem; font-family: var(--font-terminal); font-size: .72rem; color: var(--gray); position: relative; z-index: 2; }
+  .gl-term .p { color: var(--green); } .gl-term .c { color: var(--amber); } .gl-term .a { color: var(--cyan); }
+  .gl-term .tw-cursor { height: 14px; }
+  .gl-legend { margin-left: auto; display: flex; flex-wrap: wrap; gap: 1.4rem; font-size: .6rem; letter-spacing: .12em; }
+  .gl-legend span::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: .5rem; vertical-align: middle; background: currentColor; box-shadow: 0 0 8px currentColor; }
+  .gl-legend .lg-main { color: var(--cyan); } .gl-legend .lg-work { color: var(--amber); }
+  .gl-wrap { --main-x: 24px; --work-x: 64px; --gutter: 104px; position: relative; width: 100%; max-width: 1000px; z-index: 2; }
+  .gl-list { list-style: none; }
+  #glSvg { position: absolute; left: 0; top: 0; width: var(--gutter); height: 100%; overflow: visible; pointer-events: none; }
+  .gl-dim { fill: none; stroke: var(--gray2); stroke-width: 2; }
+  .gl-main, .gl-work { fill: none; stroke-width: 2.5; stroke-linecap: round; }
+  .gl-main { stroke: var(--cyan); filter: drop-shadow(0 0 6px rgba(0,229,255,.75)); }
+  .gl-work { stroke: var(--amber); filter: drop-shadow(0 0 6px rgba(255,32,64,.75)); }
+  .gl-spark { fill: #fff; filter: drop-shadow(0 0 6px var(--cyan)) drop-shadow(0 0 14px var(--cyan)); transition: opacity .3s; }
+  .gl-row { position: relative; padding: 0 0 2rem var(--gutter); }
+  .gl-row:last-child { padding-bottom: 0; }
+  .gl-node { position: absolute; top: 1.7rem; left: calc(var(--main-x) - 9px); width: 18px; height: 18px; border-radius: 50%; background: var(--deep); border: 2px solid var(--gray2); z-index: 2; transition: border-color .4s, box-shadow .4s, transform .3s; }
+  .gl-node::after { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: var(--gray2); transition: background .4s; }
+  .gl-row.work .gl-node { left: calc(var(--work-x) - 9px); }
+  .gl-row.lit .gl-node { border-color: var(--cyan); box-shadow: 0 0 0 4px rgba(0,229,255,.1), 0 0 18px rgba(0,229,255,.6); }
+  .gl-row.lit .gl-node::after { background: var(--cyan); }
+  .gl-row.work.lit .gl-node { border-color: var(--amber); box-shadow: 0 0 0 4px rgba(255,32,64,.1), 0 0 18px rgba(255,32,64,.6); }
+  .gl-row.work.lit .gl-node::after { background: var(--amber); }
+  .gl-row.head.lit .gl-node::before { content: ''; position: absolute; inset: -9px; border-radius: 50%; border: 1px solid var(--cyan); animation: glPing 1.8s ease-out infinite; }
+  @keyframes glPing { from { transform: scale(.55); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+  .gl-row:hover .gl-node { transform: scale(1.25); }
+  .gl-card { --gl-c: var(--cyan); background: var(--surface); border: 1px solid var(--border); border-left: 2px solid var(--gl-c); border-radius: 6px; padding: 1.5rem 1.8rem; position: relative; overflow: hidden;
+    transition: opacity .7s ease, transform .7s cubic-bezier(.23,1,.32,1), border-color .3s, box-shadow .3s; }
+  html.js .gl-row:not(.lit) .gl-card { opacity: 0; transform: translateX(40px); }
+  .gl-row.work .gl-card { --gl-c: var(--amber); }
+  .gl-card::before { content: attr(data-year); position: absolute; top: .4rem; right: 1.4rem; font-family: var(--font-display); font-size: 4.5rem; line-height: 1; color: rgba(255,32,64,.07); pointer-events: none; }
+  .gl-card:hover { border-color: rgba(255,255,255,.12); border-left-color: var(--gl-c); box-shadow: 0 20px 50px rgba(0,0,0,.45); }
+  .gl-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .9rem; font-family: var(--font-terminal); font-size: .62rem; letter-spacing: .08em; margin-bottom: .7rem; }
+  .gl-hash { color: var(--amber); } .gl-hash::before { content: 'commit '; color: var(--gray); }
+  .gl-ref { color: var(--void); background: var(--gl-c); padding: .1rem .5rem; }
+  .gl-ref.head { background: var(--green); }
+  .gl-date { color: var(--gray); }
+  .gl-msg { font-family: var(--font-terminal); font-size: .72rem; color: var(--white); margin-bottom: .8rem; }
+  .gl-msg b { font-weight: 400; color: var(--gl-c); }
+  .gl-ttl { font-family: var(--font-display); font-weight: 400; font-size: 1.7rem; letter-spacing: .02em; position: relative; }
+  .gl-ttl-ghost { visibility: hidden; }
+  .gl-ttl-type { position: absolute; left: 0; top: 0; right: 0; }
+  .gl-ttl-type.typing::after { content: '_'; color: var(--amber); animation: blink .6s infinite; }
+  .gl-org { font-family: var(--font-terminal); font-size: .7rem; color: var(--gl-c); margin: .3rem 0 .8rem; }
+  .gl-desc { color: var(--gray); font-size: .88rem; line-height: 1.7; font-weight: 300; max-width: 620px; }
+  .gl-stack { list-style: none; display: flex; flex-wrap: wrap; gap: .3rem; margin-top: 1rem; }
+  .gl-s { font-family: var(--font-terminal); font-size: .58rem; color: var(--gray); background: var(--glass); border: 1px solid var(--border); padding: .15rem .5rem; }
+  @media (max-width: 900px) {
+    .gl-wrap { --main-x: 12px; --work-x: 36px; --gutter: 54px; }
+    .gl-card { padding: 1.2rem; }
+    .gl-card::before { font-size: 3rem; }
+    .gl-ttl { font-size: 1.4rem; }
+    .gl-legend { margin-left: 0; }
+  }
+</style>

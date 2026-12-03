@@ -1,0 +1,44 @@
+---
+import { Image, getImage } from 'astro:assets';
+import type { Project } from '../data/projects';
+
+interface Props { project: Project; index: number; }
+const { project: p, index } = Astro.props;
+const featured = index === 0;
+const num = String(index + 1).padStart(2, '0');
+
+// Capturas de la galería optimizadas en build (WebP, máx. 1600 px)
+const gallery = p.gallery
+  ? await Promise.all(p.gallery.map(async (img) => (await getImage({ src: img, width: Math.min(img.width, 1600), format: 'webp', quality: 80 })).src))
+  : [];
+---
+<article class:list={['bc', `bc-${index + 1}`, 'reveal']} style={`--bc-accent:${p.accent}`} data-delay={index * 80}>
+  {p.live && <div class="bc-badge live"><span class="bc-pulse"></span>EN PRODUCCIÓN</div>}
+  <div class:list={['bc-preview', 'has-img', p.coverPosition]}>
+    <Image
+      src={p.cover}
+      alt={p.coverAlt}
+      widths={featured ? [540, 800, 1080] : [440, 660, 880]}
+      sizes={featured ? '(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 540px' : '(max-width: 700px) 100vw, (max-width: 1100px) 50vw, 440px'}
+      loading="lazy"
+    />
+    {p.url && <div class="bc-url">◈ {p.url}</div>}
+    <div class="bc-num" aria-hidden="true">{num}</div>
+  </div>
+  <div class="bc-body">
+    <ul class="bc-tags" aria-label="Tecnologías">
+      {p.tags.map((t) => <li class:list={['bc-tag', { alt: t.alt }]}>{t.label}</li>)}
+    </ul>
+    <h3 class="bc-title">{p.title}</h3>
+    <p class="bc-desc">{p.description}</p>
+    <div class="bc-links">
+      {p.links.filter((l) => !l.ghost).map((l) => <a href={l.href} class="bc-btn" target="_blank" rel="noopener">{l.label}</a>)}
+      {gallery.length > 0 && (
+        <button type="button" class:list={['bc-btn', { ghost: p.links.some((l) => !l.ghost) }]} data-gallery={JSON.stringify(gallery)} data-title={p.title}>
+          📸 CAPTURAS
+        </button>
+      )}
+      {p.links.filter((l) => l.ghost).map((l) => <a href={l.href} class="bc-btn ghost" target="_blank" rel="noopener">{l.label}</a>)}
+    </div>
+  </div>
+</article>

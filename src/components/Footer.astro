@@ -1,0 +1,22 @@
+---
+import { site } from '../data/site';
+---
+<footer class="site-footer">
+  <div class="f-logo">{site.shortName}</div>
+  <div>{site.name.toUpperCase()} · {site.role.toUpperCase()} · {site.year} <span class="f-city">// Medellín 🇨🇴</span></div>
+  <nav class="f-links" aria-label="Enlaces del pie">
+    <a href="#inicio">↑ TOP</a>
+    <a href={site.github} target="_blank" rel="noopener">GITHUB</a>
+    <a href={site.linkedin} target="_blank" rel="noopener">LINKEDIN</a>
+  </nav>
+</footer>
+
+<style is:global>
+  .site-footer { background: var(--deep); border-top: 1px solid var(--border); padding: 1.5rem 4rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; font-family: var(--font-terminal); font-size: .6rem; color: var(--gray); letter-spacing: .1em; position: relative; z-index: 2; }
+  .f-logo { color: var(--amber); font-family: var(--font-display); font-size: 1.2rem; }
+  .f-city { color: rgba(255,32,64,.2); margin-left: .6rem; }
+  .f-links { display: flex; gap: 1.5rem; }
+  .f-links a { color: var(--gray); text-decoration: none; transition: color .2s; }
+  .f-links a:hover { color: var(--amber); }
+  @media (max-width: 900px) { .site-footer { flex-direction: column; text-align: center; padding: 1.5rem; } }
+</style>

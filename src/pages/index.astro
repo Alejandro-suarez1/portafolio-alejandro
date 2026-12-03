@@ -1,0 +1,69 @@
+---
+import Base from '../layouts/Base.astro';
+import Loader from '../components/Loader.astro';
+import Cursor from '../components/Cursor.astro';
+import StatusBar from '../components/StatusBar.astro';
+import ChannelHud from '../components/ChannelHud.astro';
+import Divider from '../components/Divider.astro';
+import Hero from '../components/Hero.astro';
+import About from '../components/About.astro';
+import Skills from '../components/Skills.astro';
+import Projects from '../components/Projects.astro';
+import Stats from '../components/Stats.astro';
+import Certs from '../components/Certs.astro';
+import Curriculum from '../components/Curriculum.astro';
+import Timeline from '../components/Timeline.astro';
+import Contact from '../components/Contact.astro';
+import Footer from '../components/Footer.astro';
+import PhotoModal from '../components/PhotoModal.astro';
+import EasterEgg from '../components/EasterEgg.astro';
+---
+<Base>
+  <a class="skip-link" href="#sobre-mi">Saltar al contenido</a>
+  <Loader />
+  <div class="noise" aria-hidden="true"></div>
+  <Cursor />
+  <StatusBar />
+  <ChannelHud />
+
+  <main>
+    <Hero />
+    <Divider num="02" title="SOBRE MÍ" tag="PERSONAL_DATA.SH" />
+    <About />
+    <Divider num="03" title="SKILLS" tag="STACK_ANALYSIS.EXE" />
+    <Skills />
+    <Divider num="04" title="PROYECTOS" tag="PROJECTS_DIR.SH" />
+    <Projects />
+    <Stats />
+    <Divider num="06" title="CERTIFICADOS" tag="CREDENTIALS.DB" />
+    <Certs />
+    <Divider num="07" title="CURRICULUM VITAE" tag="CV_ARCHIVE.PDF" />
+    <Curriculum />
+    <Divider num="08" title="TRAYECTORIA" tag="HISTORY.LOG" />
+    <Timeline />
+    <Divider num="09" title="CONTACTO" tag="CONNECT.SH" />
+    <Contact />
+  </main>
+
+  <Footer />
+  <PhotoModal />
+  <EasterEgg />
+</Base>
+
+<script>
+  // Aparición de elementos al entrar en pantalla (con retraso opcional data-delay en ms)
+  const io = new IntersectionObserver((entries) => {
+    for (const e of entries) {
+      if (!e.isIntersecting) continue;
+      const el = e.target as HTMLElement;
+      setTimeout(() => el.classList.add('vis'), Number(el.dataset.delay || 0));
+      io.unobserve(el);
+    }
+  }, { threshold: 0.1 });
+  document.querySelectorAll('.reveal, .reveal-l, .reveal-r').forEach((el) => io.observe(el));
+</script>
+
+<style is:global>
+  .skip-link { position: fixed; top: -100px; left: 1rem; z-index: 100000; background: var(--amber); color: var(--void); padding: .6rem 1rem; font-family: var(--font-terminal); font-size: .7rem; text-decoration: none; }
+  .skip-link:focus { top: 50px; }
+</style>

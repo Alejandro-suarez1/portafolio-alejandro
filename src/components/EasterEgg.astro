@@ -1,0 +1,45 @@
+---
+---
+<div id="easterEgg" class="modal egg" role="dialog" aria-modal="true" aria-labelledby="eggTitle" aria-hidden="true">
+  <h2 class="egg-title" id="eggTitle">¡ME ENCONTRASTE!</h2>
+  <p class="egg-sub">▶ MODO SECRETO — KONAMI CODE ACTIVADO</p>
+  <p class="egg-msg">Felicitaciones. Eres curioso, detallista y tienes habilidades excepcionales.<br /><br />Exactamente el tipo de persona con la que quiero trabajar.</p>
+  <button type="button" class="btn-terminal" data-close-modal data-autofocus><span>▶ SEGUIR EXPLORANDO</span></button>
+  <button type="button" class="egg-close" data-close-modal>[ ESC ] CERRAR</button>
+</div>
+<div class="egg-progress" id="eggProgress" aria-hidden="true"></div>
+
+<script>
+  import { openModal, anyModalOpen } from '../scripts/modal';
+
+  // ↑ ↑ ↓ ↓ ← → ← → B A
+  const CODE = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+  const LABELS: Record<string, string> = { ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', b: 'B', a: 'A' };
+  const progress = document.getElementById('eggProgress')!;
+  let k = 0;
+
+  document.addEventListener('keydown', (e) => {
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (!(key in LABELS) || anyModalOpen()) return;
+    if ((e.target as HTMLElement).closest('input, textarea, #cflow')) return;
+    if (key === CODE[k]) {
+      k++;
+      progress.textContent = `KONAMI CODE: ${CODE.slice(0, k).map((c) => LABELS[c]).join(' ')}${k < CODE.length ? ' _' : ''}`;
+      if (k === CODE.length) { openModal(document.getElementById('easterEgg')!); progress.textContent = ''; k = 0; }
+    } else {
+      k = key === CODE[0] ? 1 : 0;
+      progress.textContent = k ? 'KONAMI CODE: ↑ _' : '';
+    }
+  });
+</script>
+
+<style is:global>
+  .egg { z-index: 99990; background: rgba(3,4,10,.95); backdrop-filter: blur(10px); gap: 1.5rem; text-align: center; }
+  .egg.open { animation: modalIn .4s ease; }
+  .egg-title { font-family: var(--font-display); font-weight: 400; font-size: clamp(3rem, 10vw, 7rem); color: var(--amber); line-height: 1; }
+  .egg-sub { font-family: var(--font-terminal); font-size: .75rem; color: var(--green); letter-spacing: .2em; }
+  .egg-msg { font-family: var(--font-terminal); font-size: .72rem; color: var(--gray); letter-spacing: .1em; max-width: 400px; line-height: 1.8; border: 1px solid var(--border); padding: 1rem 2rem; }
+  .egg-close { font-family: var(--font-terminal); font-size: .7rem; color: var(--gray); background: transparent; border: 1px solid var(--border); padding: .5rem 1.5rem; transition: all .2s; letter-spacing: .12em; }
+  .egg-close:hover { color: var(--amber); border-color: rgba(255,32,64,.3); }
+  .egg-progress { font-family: var(--font-terminal); font-size: .6rem; color: var(--amber); opacity: .4; position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); letter-spacing: .15em; pointer-events: none; z-index: 9000; }
+</style>

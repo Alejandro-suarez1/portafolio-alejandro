@@ -1,0 +1,54 @@
+---
+import { site } from '../data/site';
+---
+<header id="statusbar">
+  <a class="sb-logo" href="#inicio" aria-label="Ir al inicio">{site.shortName}</a>
+  <div class="sb-sep"></div><div class="sb-dot" id="sbDot"></div>
+  <div class="sb-item"><span id="sbStatus">ONLINE</span></div>
+  <div class="sb-sep"></div>
+  <div class="sb-item">CH <span id="sbCh">01</span></div>
+  <div class="sb-item">SYS <span>READY</span></div>
+  <div class="sb-item">VER <span>{site.version}</span></div>
+  <div class="sb-right">
+    <div class="sb-signal" aria-hidden="true"><div class="sb-bar"></div><div class="sb-bar"></div><div class="sb-bar"></div><div class="sb-bar"></div><div class="sb-bar"></div></div>
+    <time class="sb-clock" id="sbClock">--:--:--</time>
+  </div>
+</header>
+
+<script>
+  const clock = document.getElementById('sbClock')!;
+  const tick = () => {
+    const d = new Date();
+    clock.textContent = [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':');
+  };
+  tick();
+  setInterval(tick, 1000);
+
+  // Parpadeo de estado ONLINE → TRANSMIT cada 8 s
+  const dot = document.getElementById('sbDot')!;
+  const status = document.getElementById('sbStatus')!;
+  const states = [['ONLINE', 'var(--green)'], ['TRANSMIT', 'var(--amber)'], ['ONLINE', 'var(--green)']];
+  setInterval(() => {
+    states.forEach(([text, color], i) => setTimeout(() => {
+      dot.style.background = color; dot.style.boxShadow = `0 0 6px ${color}`;
+      status.textContent = text; status.style.color = color;
+    }, i * 300));
+  }, 8000);
+</script>
+
+<style is:global>
+  #statusbar { position: fixed; top: 0; left: 0; right: 0; z-index: 500; height: 40px; background: rgba(3,4,10,.95); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 2rem; gap: 2rem; font-family: var(--font-terminal); font-size: 0.62rem; letter-spacing: 0.12em; backdrop-filter: blur(10px); }
+  .sb-logo { color: var(--amber); font-size: 0.9rem; font-family: var(--font-display); letter-spacing: 0.2em; text-decoration: none; }
+  .sb-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); animation: blink 2s ease-in-out infinite; }
+  .sb-sep { width: 1px; height: 16px; background: var(--border); }
+  .sb-item { color: var(--gray); display: flex; align-items: center; gap: 0.4rem; }
+  .sb-item span { color: var(--amber); }
+  .sb-right { margin-left: auto; display: flex; align-items: center; gap: 1.5rem; }
+  .sb-clock { color: var(--amber); font-size: 0.65rem; }
+  .sb-signal { display: flex; align-items: flex-end; gap: 2px; height: 14px; }
+  .sb-bar { width: 3px; background: var(--amber); border-radius: 1px; animation: barAnim 1s ease-in-out infinite; }
+  .sb-bar:nth-child(1) { height: 4px; } .sb-bar:nth-child(2) { height: 8px; animation-delay: .1s; } .sb-bar:nth-child(3) { height: 12px; animation-delay: .2s; }
+  .sb-bar:nth-child(4) { height: 7px; animation-delay: .3s; } .sb-bar:nth-child(5) { height: 10px; animation-delay: .4s; }
+  @keyframes barAnim { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.4); } }
+  @media (max-width: 900px) { #statusbar { padding: 0 1rem; gap: 1rem; } .sb-item { display: none; } }
+</style>

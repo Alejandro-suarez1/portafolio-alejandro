@@ -1,0 +1,85 @@
+---
+import { Image } from 'astro:assets';
+import profile from '../assets/profile.jpg';
+import { site } from '../data/site';
+
+const prompt = 'alejandro@portfolio';
+---
+<section id="sobre-mi" class="section deep">
+  <h2 class="sr-only">Sobre mí</h2>
+  <div class="about-wrap">
+    <div class="about-photo-col reveal-l">
+      <div class="about-photo-frame">
+        <Image src={profile} alt={site.name} widths={[340, 420, 680, 840]} sizes="(max-width: 900px) 340px, 420px" loading="lazy" />
+        <div class="ab-scan"></div>
+        <div class="ab-grad"></div>
+        <div class="ab-corner tl"></div><div class="ab-corner tr"></div><div class="ab-corner bl"></div><div class="ab-corner br"></div>
+        <div class="ab-badge"><div class="ab-badge-dot"></div><span class="ab-badge-text">DISPONIBLE</span></div>
+      </div>
+      <div class="ab-deco-r"></div>
+      <div class="ab-deco-l"></div>
+      <div class="ab-nametag">
+        <div class="ab-nametag-name">{site.name.toUpperCase()}</div>
+        <div class="ab-nametag-role">{site.role.toUpperCase()}</div>
+      </div>
+    </div>
+
+    <div class="terminal-window reveal-r">
+      <div class="tw-titlebar"><div class="tw-dot"></div><div class="tw-dot"></div><div class="tw-dot"></div><span class="tw-title">{prompt} — ~/about — zsh</span></div>
+      <div class="tw-body">
+        <p class="tw-line"><span class="tw-prompt">{prompt}</span><span class="tw-gray">:~$</span> <span class="tw-cmd">cat</span> <span class="tw-arg">about.md</span></p>
+        <p class="tw-out tw-gap"># <b>{site.name}</b> — {site.role}</p>
+        <p class="tw-out">Desarrollador web con 1-2 años construyendo aplicaciones modernas</p>
+        <p class="tw-out tw-gap">y responsivas. <b>Frontend</b>, <b>Backend</b> y <b>Diseño</b>.</p>
+        <p class="tw-line"><span class="tw-prompt">{prompt}</span><span class="tw-gray">:~$</span> <span class="tw-cmd">echo</span> <span class="tw-arg">$SKILLS</span></p>
+        <p class="tw-out tw-gap">→ <b>React</b> · <b>Node.js</b> · <b>PHP</b> · <b>MySQL</b> · <b>TailwindCSS</b></p>
+        <p class="tw-line"><span class="tw-prompt">{prompt}</span><span class="tw-gray">:~$</span> <span class="tw-cmd">whoami</span> <span class="tw-arg">--verbose</span></p>
+        <p class="tw-out">Ubicación: <b>{site.city} 🇨🇴</b> | Status: <b class="tw-green">Disponible</b></p>
+        <p class="tw-out tw-gap">GitHub: <a href={site.github} target="_blank" rel="noopener">@{site.githubUser}</a></p>
+        <p class="tw-cursor-line"><span class="tw-prompt">{prompt}</span><span class="tw-gray">:~$</span> <span class="tw-cursor"></span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style is:global>
+  .about-wrap { display: grid; grid-template-columns: 420px 1fr; gap: 5rem; align-items: center; max-width: 1200px; margin: 0 auto; width: 100%; }
+  .about-photo-col { position: relative; }
+  .about-photo-frame { position: relative; width: 420px; height: 520px; overflow: hidden; border: 1px solid rgba(255,32,64,.2); }
+  .about-photo-frame img { width: 100%; height: 100%; object-fit: cover; object-position: top center; transition: transform 0.6s ease; }
+  .about-photo-frame:hover img { transform: scale(1.04); }
+  .ab-scan { position: absolute; left: 0; right: 0; height: 2px; top: 0; background: linear-gradient(90deg, transparent, var(--amber), var(--cyan), transparent); opacity: 0; z-index: 3; pointer-events: none; transition: opacity 0.2s; }
+  .about-photo-frame:hover .ab-scan { opacity: 0.7; animation: abScanRun 1.4s ease-in-out forwards; }
+  @keyframes abScanRun { 0% { top: 0; opacity: 0.7; } 100% { top: 100%; opacity: 0; } }
+  .ab-grad { position: absolute; bottom: 0; left: 0; right: 0; height: 120px; background: linear-gradient(transparent, rgba(6,8,16,.85)); pointer-events: none; z-index: 1; }
+  .ab-badge { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); background: var(--surface); border: 1px solid rgba(57,255,110,.25); padding: 0.3rem 1.2rem; white-space: nowrap; display: flex; align-items: center; gap: 0.5rem; z-index: 4; }
+  .ab-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 6px var(--green); animation: blink 2s infinite; }
+  .ab-badge-text { font-family: var(--font-terminal); font-size: 0.58rem; color: var(--green); letter-spacing: 0.1em; }
+  .ab-deco-r { position: absolute; top: -20px; right: -20px; width: 80px; height: 80px; border-top: 1px solid rgba(255,32,64,.3); border-right: 1px solid rgba(255,32,64,.3); pointer-events: none; }
+  .ab-deco-l { position: absolute; bottom: -20px; left: -20px; width: 80px; height: 80px; border-bottom: 1px solid rgba(255,32,64,.12); border-left: 1px solid rgba(255,32,64,.12); pointer-events: none; }
+  .ab-nametag { text-align: center; margin-top: 2rem; }
+  .ab-nametag-name { font-family: var(--font-display); font-size: 1.8rem; letter-spacing: 0.04em; }
+  .ab-nametag-role { font-family: var(--font-terminal); font-size: 0.65rem; color: var(--cyan); letter-spacing: 0.18em; margin-top: 0.3rem; }
+
+  .terminal-window { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; box-shadow: 0 40px 80px rgba(0,0,0,.6), 0 0 0 1px rgba(255,32,64,.05); transition: transform 0.4s, box-shadow 0.4s; }
+  .terminal-window:hover { transform: translateY(-4px); box-shadow: 0 60px 100px rgba(0,0,0,.7), 0 0 30px rgba(255,32,64,.08); }
+  .tw-titlebar { height: 40px; background: var(--void); border-bottom: 1px solid var(--border); display: flex; align-items: center; padding: 0 1rem; gap: 0.5rem; }
+  .tw-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .tw-dot:nth-child(1) { background: #ff5f57; } .tw-dot:nth-child(2) { background: #febc2e; } .tw-dot:nth-child(3) { background: #28c840; }
+  .tw-title { font-family: var(--font-terminal); font-size: 0.65rem; color: var(--gray); margin: 0 auto; }
+  .tw-body { padding: 2rem; font-family: var(--font-terminal); font-size: 0.8rem; line-height: 2; }
+  .tw-line { display: flex; gap: 0 0.5rem; flex-wrap: wrap; }
+  .tw-prompt { color: var(--green); } .tw-cmd { color: var(--amber); } .tw-arg { color: var(--cyan); } .tw-gray { color: var(--gray); margin-left: -0.5rem; }
+  .tw-out { color: var(--gray); margin-left: 1rem; }
+  .tw-out b { color: var(--white); font-weight: 400; } .tw-out .tw-green { color: var(--green); }
+  .tw-out a { color: var(--cyan); text-decoration: none; border-bottom: 1px solid rgba(0,229,255,.3); }
+  .tw-gap { margin-bottom: 2em; }
+  .tw-cursor-line { display: flex; align-items: center; gap: 0.5rem; }
+  .tw-cursor-line .tw-gray { margin-left: -0.5rem; }
+
+  @media (max-width: 900px) {
+    .about-wrap { grid-template-columns: 1fr; gap: 3rem; }
+    .about-photo-frame { width: 100%; max-width: 340px; height: 400px; margin: 0 auto; }
+    .tw-body { padding: 1.4rem; font-size: 0.72rem; }
+  }
+</style>

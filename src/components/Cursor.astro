@@ -1,0 +1,73 @@
+---
+---
+<div class="cursor-layer" aria-hidden="true">
+  <div id="cur"><span class="cur-tick cur-tick-n"></span><span class="cur-tick cur-tick-e"></span><span class="cur-tick cur-tick-s"></span><span class="cur-tick cur-tick-w"></span><span class="cur-dot"></span></div>
+  <div class="cur-frame" id="curFrame"><span class="cf-corner cf-tl"></span><span class="cf-corner cf-tr"></span><span class="cf-corner cf-bl"></span><span class="cf-corner cf-br"></span></div>
+  <div class="cur-label" id="curLabel"></div>
+</div>
+
+<script>
+  import { FINE_POINTER } from '../scripts/env';
+
+  if (FINE_POINTER) {
+    const cur = document.getElementById('cur')!;
+    const frame = document.getElementById('curFrame')!;
+    const label = document.getElementById('curLabel')!;
+    const HOVERABLE = 'a,button,[data-cursor],.bc,.gl-card,.skill-row,.stat-block,.tech-sphere,.cv-sheet,.cf-card';
+    let mx = -100, my = -100, rx = -100, ry = -100, active: Element | null = null;
+
+    document.addEventListener('pointermove', (e) => {
+      mx = e.clientX; my = e.clientY;
+      cur.style.transform = `translate(${mx}px,${my}px)`;
+      label.style.transform = `translate(${mx + 24}px,${my + 16}px)`;
+    }, { passive: true });
+
+    (function follow() {
+      rx += (mx - rx) * 0.14; ry += (my - ry) * 0.14;
+      frame.style.translate = `${rx}px ${ry}px`; // `translate` (no `transform`) para que el giro sea sobre el puntero
+      requestAnimationFrame(follow);
+    })();
+
+    // Delegación: funciona también con elementos que se crean después
+    document.addEventListener('pointerover', (e) => {
+      const el = (e.target as Element).closest?.(HOVERABLE) ?? null;
+      if (el === active) return;
+      active = el;
+      const on = !!el;
+      cur.classList.toggle('active', on);
+      frame.classList.toggle('active', on);
+      label.style.opacity = on ? '1' : '0';
+      if (el) label.textContent = (el as HTMLElement).dataset.label || 'EXPLORE';
+    });
+    document.documentElement.addEventListener('pointerleave', () => { mx = my = -100; });
+  }
+</script>
+
+<style is:global>
+  .cursor-layer { display: none; }
+  @media (hover: hover) and (pointer: fine) { .cursor-layer { display: block; } }
+  /* z-index por encima de los modales para que nunca desaparezca */
+  #cur { position: fixed; z-index: 99998; pointer-events: none; top: 0; left: 0; width: 0; height: 0; }
+  .cur-tick { position: absolute; background: var(--amber); transition: background 0.2s; }
+  .cur-tick-n { top: -9px; left: -0.5px; width: 1px; height: 5px; }
+  .cur-tick-s { top: 4px; left: -0.5px; width: 1px; height: 5px; }
+  .cur-tick-e { top: -0.5px; left: 4px; width: 5px; height: 1px; }
+  .cur-tick-w { top: -0.5px; left: -9px; width: 5px; height: 1px; }
+  .cur-dot { position: absolute; top: -1px; left: -1px; width: 2px; height: 2px; border-radius: 50%; background: var(--amber); box-shadow: 0 0 4px var(--amber); transition: background 0.2s, box-shadow 0.2s; }
+  #cur.active .cur-tick { background: var(--cyan); }
+  #cur.active .cur-dot { background: var(--cyan); box-shadow: 0 0 6px var(--cyan); }
+  /* Marco que sigue al puntero con retardo y gira; crece sobre elementos interactivos */
+  .cur-frame { --s: 19px; position: fixed; top: 0; left: 0; width: 0; height: 0; pointer-events: none; z-index: 99997; animation: curSpin 9s linear infinite; }
+  .cur-frame.active { --s: 30px; animation-play-state: paused; }
+  @keyframes curSpin { to { rotate: 360deg; } }
+  .cur-frame .cf-corner { position: absolute; width: 8px; height: 8px; border: 0 solid var(--amber); transform: translate(var(--tx), var(--ty)); transition: border-color 0.2s, transform 0.35s cubic-bezier(.34,1.56,.64,1); }
+  .cur-frame.active .cf-corner { border-color: var(--cyan); }
+  .cur-frame .cf-tl { --tx: calc(var(--s) * -1); --ty: calc(var(--s) * -1); border-top-width: 1px; border-left-width: 1px; }
+  .cur-frame .cf-tr { --tx: calc(var(--s) - 8px); --ty: calc(var(--s) * -1); border-top-width: 1px; border-right-width: 1px; }
+  .cur-frame .cf-bl { --tx: calc(var(--s) * -1); --ty: calc(var(--s) - 8px); border-bottom-width: 1px; border-left-width: 1px; }
+  .cur-frame .cf-br { --tx: calc(var(--s) - 8px); --ty: calc(var(--s) - 8px); border-bottom-width: 1px; border-right-width: 1px; }
+  .cur-label { position: fixed; top: 0; left: 0; font-family: var(--font-terminal); font-size: 0.55rem; color: var(--amber); letter-spacing: 0.1em; pointer-events: none; z-index: 99996; opacity: 0; transition: opacity 0.2s, color 0.2s; white-space: nowrap; }
+  .cur-label::before { content: '[ '; color: var(--gray); }
+  .cur-label::after { content: ' ]'; color: var(--gray); }
+  #cur.active ~ .cur-label { color: var(--cyan); }
+</style>

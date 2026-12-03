@@ -1,0 +1,204 @@
+---
+import { getImage } from 'astro:assets';
+import { certs, certImage } from '../data/certs';
+
+// Dos versiones por certificado: miniatura para el carrusel y grande para el visor
+const items = await Promise.all(
+  certs.map(async (c) => {
+    const img = certImage(c.file);
+    const [thumb, full] = await Promise.all([
+      getImage({ src: img, width: 760, format: 'webp', quality: 72 }),
+      getImage({ src: img, width: Math.min(img.width, 1600), format: 'webp', quality: 82 }),
+    ]);
+    return { ...c, thumb: thumb.src, full: full.src };
+  }),
+);
+---
+<section id="certificados" class="section deep">
+  <div class="sec-header reveal"><div class="sec-label">CREDENCIALES VERIFICADAS</div><h2 class="sec-h">CERTS<span class="dim">.DB</span></h2></div>
+  <p class="certs-count reveal">Mostrando <span>{certs.length}</span> certificados — desliza o usa las flechas, click en el central para verlo en detalle</p>
+
+  <div class="cflow reveal" id="cflow" tabindex="0" role="region" aria-roledescription="carrusel" aria-label="Certificados">
+    <button type="button" class="cflow-nav prev" id="cflowPrev" aria-label="Certificado anterior">&#8249;</button>
+    <div class="cflow-stage" id="cflowStage">
+      {items.map((c, i) => (
+        <button
+          type="button"
+          class:list={['cf-card', { 'is-center': i === 0 }]}
+          style={`--ct-color:${c.color}`}
+          data-src={c.thumb}
+          data-full={c.full}
+          data-name={c.name}
+          data-meta={`${c.inst} · ${c.year}`}
+          aria-label={`${c.name} — ${c.inst} ${c.year}`}
+        >
+          <img src={i === 0 ? c.thumb : undefined} alt="" width="760" height="507" draggable="false" decoding="async" />
+          <span class="cf-zoom" aria-hidden="true">⤢</span>
+        </button>
+      ))}
+    </div>
+    <button type="button" class="cflow-nav next" id="cflowNext" aria-label="Certificado siguiente">&#8250;</button>
+  </div>
+  <div class="cflow-caption" aria-live="polite">
+    <div class="cflow-name" id="cflowName">{items[0].name}</div>
+    <div class="cflow-meta"><span id="cflowInst">{items[0].inst} · {items[0].year}</span><span class="cflow-idx" id="cflowIdx">01 / {items.length}</span></div>
+    <div class="cflow-bar"><div id="cflowBar"></div></div>
+  </div>
+</section>
+
+<div id="certModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="cmName" aria-hidden="true">
+  <div class="cm-header">
+    <div><h2 class="m-title" id="cmName">Certificado</h2><div class="m-sub" id="cmInst"></div></div>
+    <button type="button" class="m-close" data-close-modal data-autofocus aria-label="Cerrar">✕</button>
+  </div>
+  <div class="cm-stage">
+    <button type="button" class="pm-nav cm-prev" id="cmPrev" aria-label="Anterior">←</button>
+    <img class="cm-img" id="cmImg" src="data:," alt="" draggable="false" />
+    <button type="button" class="pm-nav cm-next" id="cmNext" aria-label="Siguiente">→</button>
+  </div>
+  <div class="cm-footer">
+    <div class="pm-counter" id="cmCounter" aria-live="polite"></div>
+    <div class="cm-dots" id="cmDots"></div>
+  </div>
+</div>
+
+<script>
+  import { REDUCED_MOTION } from '../scripts/env';
+  import { openModal, topModal } from '../scripts/modal';
+
+  const wrap = document.getElementById('cflow')!;
+  const cards = [...wrap.querySelectorAll<HTMLButtonElement>('.cf-card')];
+  const T = cards.length;
+  const $ = (id: string) => document.getElementById(id)!;
+  let idx = 0, timer = 0, hover = false, onScreen = false, moved = false;
+
+  // ── Carrusel 3D ──
+  function layout() {
+    const cw = cards[0].offsetWidth;
+    cards.forEach((el, j) => {
+      let d = j - idx;
+      if (d > T / 2) d -= T;
+      if (d < -T / 2) d += T;
+      const a = Math.abs(d), sg = Math.sign(d);
+      const x = a === 0 ? 0 : sg * (cw * 0.58 + (a - 1) * cw * 0.3);
+      const z = a === 0 ? 60 : -a * 130;
+      const rot = a === 0 ? 0 : -sg * 48;
+      el.style.transform = `translate(-50%,-50%) translate3d(${x}px,0,${z}px) rotateY(${rot}deg)`;
+      el.style.opacity = a > 4 ? '0' : String(1 - a * 0.15);
+      el.style.zIndex = String(100 - a);
+      el.style.pointerEvents = a > 4 ? 'none' : 'auto';
+      el.tabIndex = a === 0 ? 0 : -1;
+      el.classList.toggle('is-center', a === 0);
+      el.dataset.label = a === 0 ? 'VER' : 'IR';
+      // Carga diferida: solo las imágenes cercanas al centro
+      const img = el.querySelector('img')!;
+      if (a <= 5 && !img.getAttribute('src')) img.src = el.dataset.src!;
+    });
+    const c = cards[idx].dataset;
+    $('cflowName').textContent = c.name!;
+    $('cflowInst').textContent = c.meta!;
+    $('cflowIdx').textContent = `${String(idx + 1).padStart(2, '0')} / ${T}`;
+    $('cflowBar').style.width = `${((idx + 1) / T) * 100}%`;
+  }
+  function go(i: number) { idx = (i + T) % T; layout(); restart(); }
+  function restart() {
+    clearInterval(timer);
+    if (!REDUCED_MOTION && onScreen && !hover) timer = window.setInterval(() => { idx = (idx + 1) % T; layout(); }, 3800);
+  }
+
+  cards.forEach((el, i) => el.addEventListener('click', () => { if (moved) return; i === idx ? openCert(i) : go(i); }));
+  $('cflowPrev').addEventListener('click', () => go(idx - 1));
+  $('cflowNext').addEventListener('click', () => go(idx + 1));
+  wrap.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') { go(idx + 1); e.preventDefault(); }
+    if (e.key === 'ArrowLeft') { go(idx - 1); e.preventDefault(); }
+  });
+  wrap.addEventListener('mouseenter', () => { hover = true; restart(); });
+  wrap.addEventListener('mouseleave', () => { hover = false; restart(); });
+  wrap.addEventListener('focusin', () => { hover = true; restart(); });
+  wrap.addEventListener('focusout', () => { hover = false; restart(); });
+  let sx = 0, down = false;
+  wrap.addEventListener('pointerdown', (e) => { down = true; moved = false; sx = e.clientX; });
+  wrap.addEventListener('pointermove', (e) => { if (down && Math.abs(e.clientX - sx) > 8) moved = true; });
+  wrap.addEventListener('pointerup', (e) => {
+    if (!down) return;
+    down = false;
+    const dx = e.clientX - sx;
+    if (Math.abs(dx) > 40) go(idx + (dx < 0 ? 1 : -1));
+    setTimeout(() => { moved = false; }, 0);
+  });
+  wrap.addEventListener('pointercancel', () => { down = moved = false; });
+  new IntersectionObserver((en) => { onScreen = en[0].isIntersecting; restart(); }).observe(wrap);
+  addEventListener('resize', layout, { passive: true });
+  layout();
+
+  // ── Visor de certificados ──
+  const modal = $('certModal');
+  let cm = 0;
+  $('cmDots').replaceChildren(...cards.map((_, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cm-dot';
+    b.setAttribute('aria-label', `Certificado ${i + 1}`);
+    b.addEventListener('click', () => showCert(i));
+    return b;
+  }));
+  function showCert(i: number) {
+    cm = (i + T) % T;
+    const c = cards[cm].dataset;
+    const img = $('cmImg') as HTMLImageElement;
+    img.src = c.full!;
+    img.alt = c.name!;
+    $('cmName').textContent = c.name!;
+    $('cmInst').textContent = c.meta!;
+    $('cmCounter').textContent = `${cm + 1} / ${T}`;
+    $('cmDots').querySelectorAll('button').forEach((d, j) => d.classList.toggle('active', j === cm));
+  }
+  function openCert(i: number) { showCert(i); openModal(modal); }
+  $('cmPrev').addEventListener('click', () => showCert(cm - 1));
+  $('cmNext').addEventListener('click', () => showCert(cm + 1));
+  modal.addEventListener('modal:close', () => go(cm)); // el carrusel queda en el último visto
+  document.addEventListener('keydown', (e) => {
+    if (topModal() !== modal) return;
+    if (e.key === 'ArrowRight') showCert(cm + 1);
+    if (e.key === 'ArrowLeft') showCert(cm - 1);
+  });
+</script>
+
+<style is:global>
+  .certs-count { font-family: var(--font-terminal); font-size: .65rem; color: var(--gray); letter-spacing: .15em; margin-bottom: 1.5rem; width: 100%; }
+  .certs-count span { color: var(--amber); }
+  .cflow { --cw: clamp(220px, 30vw, 380px); position: relative; width: 100%; height: calc(var(--cw) * .667 + 7rem); margin-top: 1rem; perspective: 1200px; outline: none; user-select: none; touch-action: pan-y; }
+  .cflow:focus-visible { outline: 1px dashed rgba(0,229,255,.4); outline-offset: 6px; }
+  .cflow-stage { position: absolute; inset: 0; transform-style: preserve-3d; }
+  .cf-card { position: absolute; left: 50%; top: 42%; width: var(--cw); aspect-ratio: 3 / 2; padding: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; color: inherit;
+    transform: translate(-50%, -50%); transition: transform .65s cubic-bezier(.23,1,.32,1), opacity .65s ease, filter .65s ease, box-shadow .4s, border-color .4s;
+    -webkit-box-reflect: below 12px linear-gradient(transparent 72%, rgba(0,0,0,.22)); will-change: transform; }
+  html.js .cf-card:not(.is-center) { opacity: 0; }
+  .cf-card img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .cf-card:not(.is-center) { filter: brightness(.38) saturate(.5); }
+  .cf-card.is-center { border-color: var(--ct-color, var(--amber)); box-shadow: 0 30px 70px rgba(0,0,0,.65), 0 0 45px rgba(255,32,64,.14); }
+  .cf-zoom { position: absolute; top: .6rem; right: .6rem; width: 28px; height: 28px; background: rgba(255,32,64,.75); color: #fff; display: flex; align-items: center; justify-content: center; font-size: .8rem; border-radius: 2px; opacity: 0; transition: opacity .3s; }
+  .cf-card.is-center:hover .cf-zoom, .cf-card.is-center:focus-visible .cf-zoom { opacity: 1; }
+  .cflow-nav { position: absolute; top: 42%; transform: translateY(-50%); width: 44px; height: 44px; background: rgba(3,4,10,.85); border: 1px solid var(--border); color: var(--amber); font-size: 1.3rem; display: flex; align-items: center; justify-content: center; transition: all .2s; z-index: 200; border-radius: 2px; }
+  .cflow-nav:hover { border-color: rgba(255,32,64,.4); background: var(--amber-dim); }
+  .cflow-nav.prev { left: 0; } .cflow-nav.next { right: 0; }
+  .cflow-caption { text-align: center; margin-top: -2.5rem; position: relative; z-index: 2; }
+  .cflow-name { font-family: var(--font-display); font-size: 1.6rem; letter-spacing: .04em; }
+  .cflow-meta { font-family: var(--font-terminal); font-size: .62rem; color: var(--cyan); letter-spacing: .14em; margin-top: .2rem; }
+  .cflow-idx { color: var(--gray); margin-left: 1rem; }
+  .cflow-bar { width: min(320px, 70vw); height: 2px; background: var(--gray2); margin: 1rem auto 0; overflow: hidden; }
+  .cflow-bar div { height: 100%; width: 0; background: linear-gradient(90deg, var(--amber), var(--cyan)); transition: width .5s ease; }
+
+  #certModal { z-index: 60000; background: rgba(3,4,10,.97); backdrop-filter: blur(24px); }
+  .cm-header { width: 100%; max-width: 1000px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+  .cm-stage { width: 100%; max-width: 1000px; position: relative; display: flex; align-items: center; justify-content: center; }
+  .cm-img { max-width: 100%; max-height: 70vh; object-fit: contain; border: 1px solid rgba(255,32,64,.12); }
+  .cm-prev { left: -64px; } .cm-next { right: -64px; }
+  .cm-footer { width: 100%; max-width: 1000px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1rem; }
+  .cm-dots { display: flex; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; max-width: 60%; }
+  .cm-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--gray2); border: 0; padding: 0; transition: all .25s; flex-shrink: 0; }
+  .cm-dot.active { background: var(--amber); width: 14px; border-radius: 3px; box-shadow: 0 0 6px rgba(255,32,64,.5); }
+  @media (max-width: 1100px) { .cm-prev { left: -10px; } .cm-next { right: -10px; } }
+  @media (max-width: 900px) { .cflow { --cw: clamp(200px, 62vw, 300px); } .cflow-nav { width: 36px; height: 36px; } }
+</style>

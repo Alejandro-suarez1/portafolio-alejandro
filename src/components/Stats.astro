@@ -1,0 +1,60 @@
+---
+import { stats } from '../data/stats';
+---
+<section id="estadisticas" aria-label="Estadísticas">
+  <dl class="stats-row">
+    {stats.map((s, i) => (
+      <div class="stat-block reveal" data-delay={i * 100}>
+        <dt class="stat-label-big">{s.label}</dt>
+        <dd class="stat-num-big"><span class="counter" data-target={s.value}>{s.value}</span><span class="plus">{s.suffix}</span></dd>
+        <dd class="stat-sub">{s.sub}</dd>
+      </div>
+    ))}
+  </dl>
+</section>
+
+<script>
+  import { REDUCED_MOTION } from '../scripts/env';
+
+  const section = document.getElementById('estadisticas');
+  const counters = [...document.querySelectorAll<HTMLElement>('#estadisticas .counter')];
+  if (section && !REDUCED_MOTION) {
+    counters.forEach((el) => (el.textContent = '0'));
+    new IntersectionObserver((en, obs) => {
+      if (!en[0].isIntersecting) return;
+      obs.disconnect();
+      counters.forEach((el, i) => setTimeout(() => {
+        const target = Number(el.dataset.target);
+        let start = 0;
+        const step = (ts: number) => {
+          start ||= ts;
+          const p = Math.min((ts - start) / 1800, 1);
+          el.textContent = String(Math.floor((1 - Math.pow(1 - p, 4)) * target));
+          if (p < 1) requestAnimationFrame(step);
+          else el.textContent = String(target);
+        };
+        requestAnimationFrame(step);
+      }, i * 150));
+    }, { threshold: 0.3 }).observe(section);
+  }
+</script>
+
+<style is:global>
+  #estadisticas { background: var(--void); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 4rem; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; }
+  #estadisticas::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,32,64,.02), transparent); pointer-events: none; }
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; max-width: 1000px; position: relative; z-index: 2; }
+  .stat-block { padding: 2rem 3rem; border-right: 1px solid var(--border); text-align: center; position: relative; display: flex; flex-direction: column; }
+  .stat-block:last-child { border-right: none; }
+  .stat-block::after { content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 0; height: 2px; background: var(--amber); transition: width .6s ease; }
+  .stat-block:hover::after { width: 60%; }
+  .stat-num-big { order: -1; font-family: var(--font-display); font-size: clamp(3rem, 5vw, 5rem); color: var(--white); line-height: 1; display: flex; align-items: center; justify-content: center; }
+  .stat-num-big .counter { color: var(--amber); }
+  .stat-num-big .plus { color: rgba(255,32,64,.5); font-size: .6em; margin-left: .05em; }
+  .stat-label-big { font-family: var(--font-terminal); font-size: .62rem; color: var(--gray); letter-spacing: .15em; text-transform: uppercase; margin-top: .5rem; }
+  .stat-sub { font-family: var(--font-terminal); font-size: .55rem; color: var(--gray2); letter-spacing: .08em; margin-top: .2rem; }
+  @media (max-width: 900px) {
+    #estadisticas { padding: 3rem 1.5rem; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .stat-block { border-right: none; border-bottom: 1px solid var(--border); padding: 1.5rem 1rem; }
+  }
+</style>
